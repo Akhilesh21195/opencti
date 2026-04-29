@@ -2,13 +2,13 @@ import { BUS_TOPICS, logApp } from '../../config/conf';
 import { FunctionalError, UnsupportedError } from '../../config/errors';
 import { elDeleteDraftContextFromUsers, elDeleteDraftContextFromWorks, elDeleteDraftElements, resolveDraftUpdateFiles } from '../../database/draft-engine';
 import { buildUpdateFieldPatch } from '../../database/draft-utils';
-import { elAggregationCount, elCount, elList, elLoadById, loadDraftElement } from '../../database/engine';
+import { elAggregationCount, elCount, elFindByIds, elList, elLoadById, loadDraftElement } from '../../database/engine';
 import { createEntity, createRelation, deleteElementById, deleteRelationsByFromAndTo, stixLoadByIds, updateAttribute } from '../../database/middleware';
-import { type EntityOptions, fullEntitiesList, pageEntitiesConnection, pageRelationsConnection, storeLoadById } from '../../database/middleware-loader';
+import { type EntityOptions, fullEntitiesList, fullRelationsList, pageEntitiesConnection, pageRelationsConnection, storeLoadById } from '../../database/middleware-loader';
 import { pushToWorkerForConnector } from '../../database/rabbitmq';
 import { notify, setEditContext } from '../../database/redis';
 import { buildStixBundle } from '../../database/stix-2-1-converter';
-import { computeSumOfList, isDraftIndex, READ_INDEX_DRAFT_OBJECTS, READ_INDEX_HISTORY, READ_INDEX_INTERNAL_OBJECTS } from '../../database/utils';
+import { buildPagination, computeSumOfList, isDraftIndex, READ_INDEX_DRAFT_OBJECTS, READ_INDEX_HISTORY, READ_INDEX_INTERNAL_OBJECTS } from '../../database/utils';
 import { createWork, updateExpectationsNumber } from '../../domain/work';
 import {
   type DraftWorkspaceAddInput,
@@ -29,7 +29,7 @@ import { authorizedMembers } from '../../schema/attribute-definition';
 import { ABSTRACT_INTERNAL_RELATIONSHIP, ABSTRACT_STIX_CORE_OBJECT, ABSTRACT_STIX_CORE_RELATIONSHIP } from '../../schema/general';
 import { ENTITY_TYPE_BACKGROUND_TASK, ENTITY_TYPE_INTERNAL_FILE, ENTITY_TYPE_USER, ENTITY_TYPE_WORK } from '../../schema/internalObject';
 import { isStixCoreObject } from '../../schema/stixCoreObject';
-import { isStixRefRelationship } from '../../schema/stixRefRelationship';
+import { isStixRefRelationship, RELATION_OBJECT } from '../../schema/stixRefRelationship';
 import { isStixSightingRelationship, STIX_SIGHTING_RELATIONSHIP } from '../../schema/stixSightingRelationship';
 import { isStixRelationshipExceptRef } from '../../schema/stixRelationship';
 import { isStixDomainObject, isStixDomainObjectContainer } from '../../schema/stixDomainObject';
@@ -95,6 +95,7 @@ export const getObjectsCount = async (context: AuthContext, user: AuthUser, draf
   };
   const draftContext = { ...context, draft_context: draft.id };
   const distributionResult = await elAggregationCount(draftContext, user, READ_INDEX_DRAFT_OBJECTS, opts);
+
   // TODO fix total to include only stix domain objects & SCO & stix core relationships & sightings & stix domain objects
   const totalCount = computeSumOfList(distributionResult.map((r: { label: string; count: number }) => r.count));
   const entitiesCount = computeSumOfList(
@@ -112,6 +113,8 @@ export const getObjectsCount = async (context: AuthContext, user: AuthUser, draf
   const containersCount = computeSumOfList(
     distributionResult.filter((r: { label: string }) => isStixDomainObjectContainer(r.label)).map((r: { count: number }) => r.count),
   );
+  // reviewsCount = all stix core objects (entities + observables + containers), matching what the Review list displays
+  const reviewsCount = entitiesCount + observablesCount + containersCount;
   return {
     totalCount,
     entitiesCount,
@@ -119,6 +122,7 @@ export const getObjectsCount = async (context: AuthContext, user: AuthUser, draf
     relationshipsCount,
     sightingsCount,
     containersCount,
+    reviewsCount,
   };
 };
 
@@ -182,7 +186,7 @@ export const getCurrentUserAccessRight = async (
 
 export const listDraftObjects = async (context: AuthContext, user: AuthUser, args: QueryDraftWorkspaceEntitiesArgs) => {
   let types: string[] = [];
-  const { draftId, ...listArgs } = args;
+  const { draftId, draftOperation, ...listArgs } = args as QueryDraftWorkspaceEntitiesArgs & { draftOperation?: string };
   await checkAndReturnDraft(context, user, draftId);
 
   if (args.types) {
@@ -191,8 +195,15 @@ export const listDraftObjects = async (context: AuthContext, user: AuthUser, arg
   if (types.length === 0) {
     types.push(ABSTRACT_STIX_CORE_OBJECT);
   }
-  const newArgs: EntityOptions<BasicStoreEntity> = { ...listArgs, types, indices: [READ_INDEX_DRAFT_OBJECTS], includeDeletedInDraft: true };
   const draftContext = { ...context, draft_context: draftId };
+  if (draftOperation) {
+    const allEntities = await elList<BasicStoreEntity>(draftContext, user, READ_INDEX_DRAFT_OBJECTS, { types, includeDeletedInDraft: true });
+    const filtered = allEntities.filter((e) => e.draft_change?.draft_operation === draftOperation);
+    const first = listArgs.first ?? filtered.length;
+    const instances = filtered.slice(0, first).map((e) => ({ node: e }));
+    return buildPagination(first, listArgs.after ?? null, instances, filtered.length);
+  }
+  const newArgs: EntityOptions<BasicStoreEntity> = { ...listArgs, types, indices: [READ_INDEX_DRAFT_OBJECTS], includeDeletedInDraft: true };
   return pageEntitiesConnection<BasicStoreEntity>(draftContext, user, types, newArgs);
 };
 
@@ -468,6 +479,33 @@ export const validateDraftWorkspace = async (context: AuthContext, user: AuthUse
   return work;
 };
 
+export const listDraftContainerObjects = async (context: AuthContext, user: AuthUser, args: { draftId: string; containerId: string }) => {
+  const { draftId, containerId } = args;
+  const draftContext = { ...context, draft_context: draftId };
+
+  const relations = await fullRelationsList(draftContext, user, RELATION_OBJECT, {
+    fromId: containerId,
+    indices: [READ_INDEX_DRAFT_OBJECTS],
+  });
+
+  const result = [];
+  for (const rel of relations) {
+    const op = rel.draft_change?.draft_operation;
+    if (op !== DRAFT_OPERATION_CREATE && op !== DRAFT_OPERATION_DELETE) continue;
+
+    const entity = await storeLoadById(draftContext, user, rel.toId, ABSTRACT_STIX_CORE_OBJECT);
+    if (!entity) continue;
+
+    result.push({
+      entity_id: rel.toId,
+      entity_type: entity.entity_type,
+      representative_main: extractEntityRepresentativeName(entity),
+      draft_operation: op === DRAFT_OPERATION_CREATE ? 'add' : 'remove',
+    });
+  }
+  return result;
+};
+
 export const draftWorkspaceEditContext = async (context: AuthContext, user: AuthUser, draftId: string, input?: EditContext) => {
   await checkEnterpriseEdition(context);
   await checkAndReturnDraft(context, user, draftId);
@@ -477,4 +515,157 @@ export const draftWorkspaceEditContext = async (context: AuthContext, user: Auth
   return storeLoadById(context, user, draftId, ENTITY_TYPE_DRAFT_WORKSPACE).then((draft) => {
     return notify(BUS_TOPICS[ENTITY_TYPE_DRAFT_WORKSPACE].CONTEXT_TOPIC, draft, user);
   });
+};
+
+export const resolveIdRepresentatives = async (
+  context: AuthContext,
+  user: AuthUser,
+  args: { draftId: string; ids: string[] },
+): Promise<{ id: string; representative_main: string | null }[]> => {
+  const { draftId, ids } = args;
+  if (ids.length === 0) return [];
+  const draftContext = { ...context, draft_context: draftId };
+  const entities = await elFindByIds<BasicStoreCommon>(draftContext, user, ids) as BasicStoreCommon[];
+  return ids.map((id) => {
+    const entity = entities.find((e) => e.standard_id === id || e.internal_id === id);
+    return {
+      id,
+      representative_main: entity ? extractEntityRepresentativeName(entity as any) : null,
+    };
+  });
+};
+
+type DraftEntityRelationResult = {
+  relation_id: string; relationship_type: string;
+  from_id: string; from_type: string; from_name: string;
+  to_id: string; to_type: string; to_name: string;
+  draft_operation: string;
+};
+
+export const getEntityRelations = async (
+  context: AuthContext,
+  user: AuthUser,
+  args: { draftId: string; entityId: string },
+): Promise<DraftEntityRelationResult[]> => {
+  const { draftId, entityId } = args;
+  const draftContext = { ...context, draft_context: draftId };
+
+  // Part 1: direct relations where the entity is from or to
+  const directRelations = await fullRelationsList<BasicStoreRelation>(draftContext, user, [ABSTRACT_STIX_CORE_RELATIONSHIP, STIX_SIGHTING_RELATIONSHIP], {
+    fromOrToId: entityId,
+    indices: [READ_INDEX_DRAFT_OBJECTS],
+    includeDeletedInDraft: true,
+  });
+  const filteredDirect = directRelations.filter((rel) => {
+    const op = rel.draft_change?.draft_operation;
+    return op === DRAFT_OPERATION_CREATE || op === DRAFT_OPERATION_DELETE;
+  });
+
+  // Part 2: for containers (e.g. Report), find core/sighting relations that are objects of this entity
+  // via RELATION_OBJECT refs (report → uses), which are not direct endpoints of the relation
+  const objectRefs = await fullRelationsList<BasicStoreRelation>(draftContext, user, RELATION_OBJECT, {
+    fromId: entityId,
+    indices: [READ_INDEX_DRAFT_OBJECTS],
+    includeDeletedInDraft: true,
+  });
+  const directRelationIds = new Set(filteredDirect.map((r) => r.internal_id));
+  const containerRelations: BasicStoreRelation[] = [];
+  for (const ref of objectRefs) {
+    const refOp = ref.draft_change?.draft_operation;
+    if (refOp !== DRAFT_OPERATION_CREATE && refOp !== DRAFT_OPERATION_DELETE) continue;
+    const target = await elLoadById<BasicStoreRelation>(draftContext, user, ref.toId, {
+      includeDeletedInDraft: true,
+    });
+    if (!target) continue;
+    if (!isStixCoreRelationship(target.entity_type) && !isStixSightingRelationship(target.entity_type)) continue;
+    if (directRelationIds.has(target.internal_id)) continue;
+    containerRelations.push({ ...target, draft_change: { draft_operation: refOp } } as BasicStoreRelation);
+  }
+
+  return [...filteredDirect, ...containerRelations].map((rel) => ({
+    relation_id: rel.internal_id,
+    relationship_type: rel.relationship_type,
+    from_id: rel.fromId,
+    from_type: rel.fromType,
+    from_name: rel.fromName,
+    to_id: rel.toId,
+    to_type: rel.toType,
+    to_name: rel.toName,
+    draft_operation: rel.draft_change!.draft_operation === DRAFT_OPERATION_CREATE ? 'create' : 'delete',
+  }));
+};
+
+type DraftEntityContainerRefResult = {
+  container_id: string;
+  container_type: string;
+  container_name: string;
+  draft_operation: string;
+};
+
+export const getEntityContainerRefs = async (
+  context: AuthContext,
+  user: AuthUser,
+  args: { draftId: string; entityId: string },
+): Promise<DraftEntityContainerRefResult[]> => {
+  const { draftId, entityId } = args;
+  const draftContext = { ...context, draft_context: draftId };
+
+  // Find RELATION_OBJECT refs pointing TO this entity (container → entityId)
+  const objectRefs = await fullRelationsList<BasicStoreRelation>(draftContext, user, RELATION_OBJECT, {
+    toId: entityId,
+    indices: [READ_INDEX_DRAFT_OBJECTS],
+    includeDeletedInDraft: true,
+  });
+
+  const results: DraftEntityContainerRefResult[] = [];
+  for (const ref of objectRefs) {
+    const op = ref.draft_change?.draft_operation;
+    if (op !== DRAFT_OPERATION_CREATE && op !== DRAFT_OPERATION_DELETE) continue;
+
+    const container = await storeLoadById(draftContext, user, ref.fromId, ABSTRACT_STIX_CORE_OBJECT);
+    if (!container) continue;
+
+    results.push({
+      container_id: ref.fromId,
+      container_type: container.entity_type,
+      container_name: extractEntityRepresentativeName(container as any),
+      draft_operation: op === DRAFT_OPERATION_CREATE ? 'add' : 'remove',
+    });
+  }
+  return results;
+};
+
+const EXCLUDED_ENTITY_FIELDS = new Set([
+  '_index', '_score', 'internal_id', 'standard_id', 'id',
+  'parent_types', 'base_type', 'entity_type', 'i_aliases_ids',
+  'i_attributes_computed', 'sort', 'draft_ids', 'draft_change', 'draft_context',
+  'hashes', 'created_at', 'updated_at', 'spec_version',
+  'x_opencti_stix_ids', 'creator_id', 'x_opencti_id', 'x_opencti_workflow_id', 'x_opencti_organization_id', 'x_opencti_tags_ids',
+]);
+
+export const getEntityFields = async (
+  context: AuthContext,
+  user: AuthUser,
+  args: { draftId: string; entityId: string },
+): Promise<{ field: string; values: string[] }[]> => {
+  const { draftId, entityId } = args;
+  const draftContext = { ...context, draft_context: draftId };
+  const entities = await elFindByIds<BasicStoreCommon>(draftContext, user, [entityId], { includeDeletedInDraft: true }) as BasicStoreCommon[];
+  const entity = entities[0];
+  if (!entity) return [];
+
+  return Object.entries(entity)
+    .filter(([key, value]) => {
+      if (EXCLUDED_ENTITY_FIELDS.has(key)) return false;
+      if (key.startsWith('_') || key.startsWith('i_')) return false;
+      if (key.startsWith('rel_')) return false;
+      if (value === null || value === undefined) return false;
+      if (Array.isArray(value) && value.length === 0) return false;
+      if (typeof value === 'object' && !Array.isArray(value)) return false;
+      return true;
+    })
+    .map(([field, value]) => ({
+      field,
+      values: Array.isArray(value) ? value.map(String) : [String(value)],
+    }));
 };
