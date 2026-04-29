@@ -110,18 +110,6 @@ const DashboardComponent = ({ data, noToolbar = false }) => {
     );
   }, [widgetsArray]);
 
-  const [refreshTrigger, setRefreshTrigger] = useState(0);
-  useEffect(() => {
-    if (!workspace.refresh_rate) return;
-    const interval = workspace.refresh_rate * 1000;
-    const timer = setInterval(() => {
-      setRefreshTrigger((prev) => prev + 1);
-    }, interval);
-    return () => {
-      clearInterval(timer);
-    };
-  }, [workspace.refresh_rate]);
-
   /**
    * Merge a manifest with some layouts and transform it in base64.
    *
@@ -277,6 +265,36 @@ const DashboardComponent = ({ data, noToolbar = false }) => {
     saveManifest(manifest, { layouts: newLayouts, noRefresh: true });
   };
 
+  const refreshRate = workspace.refresh_rate ? workspace.refresh_rate * 1000 : null;
+  const [lastRefreshTime, setLastRefreshTime] = useState(new Date());
+  const [timeAgoText, setTimeAgoText] = useState('');
+
+  const formatTimeAgo = (date) => {
+    const now = new Date();
+    const diffMs = now - date;
+    const diffMin = Math.floor(diffMs / 60000);
+    if (diffMin === 0) return 'just now';
+    if (diffMin < 60) return `${diffMin} min ago`;
+    const diffHours = Math.floor(diffMin / 60);
+    return `${diffHours} hour${diffHours > 1 ? 's' : ''} ago`;
+  };
+
+  useEffect(() => {
+    setTimeAgoText(formatTimeAgo(lastRefreshTime));
+    const interval = setInterval(() => {
+      setTimeAgoText(formatTimeAgo(lastRefreshTime));
+    }, 60000);
+    return () => clearInterval(interval);
+  }, [lastRefreshTime]);
+
+  useEffect(() => {
+    if (!refreshRate) return;
+    const interval = setInterval(() => {
+      setLastRefreshTime(new Date());
+    }, refreshRate);
+    return () => clearInterval(interval);
+  }, [refreshRate]);
+
   return (
     <Box
       id="container"
@@ -298,11 +316,16 @@ const DashboardComponent = ({ data, noToolbar = false }) => {
             data={workspace}
             variant="dashboard"
           />
-          <DashboardTimeFilters
-            workspace={workspace}
-            config={manifest.config}
-            handleDateChange={handleDateChange}
-          />
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <DashboardTimeFilters
+              workspace={workspace}
+              config={manifest.config}
+              handleDateChange={handleDateChange}
+            />
+            <Box sx={{ color: 'text.secondary', marginRight: 3 }}>
+              Last refreshed: {timeAgoText}
+            </Box>
+          </Box>
         </Stack>
       )}
       <ReactGridLayout
@@ -343,7 +366,7 @@ const DashboardComponent = ({ data, noToolbar = false }) => {
                         widget={widget}
                         config={manifest.config}
                         popover={popover}
-                        refreshTrigger={refreshTrigger}
+                        refreshRate={refreshRate}
                       />
                     )}
                     {widget.perspective === 'relationships' && (

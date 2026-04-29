@@ -1,7 +1,7 @@
 import React, { memo, ReactNode } from 'react';
 import StixDomainObjectBookmarksList from '@components/common/stix_domain_objects/StixDomainObjectBookmarksList';
 import StixCoreObjectsNumber from '@components/common/stix_core_objects/StixCoreObjectsNumber';
-import StixCoreObjectsList from '@components/common/stix_core_objects/StixCoreObjectsList';
+import StixCoreObjectsList from '../../common/stix_core_objects/StixCoreObjectsList';
 import StixCoreObjectsDistributionList from '@components/common/stix_core_objects/StixCoreObjectsDistributionList';
 import StixCoreObjectsMultiVerticalBars from '@components/common/stix_core_objects/StixCoreObjectsMultiVerticalBars';
 import StixCoreObjectsMultiLineChart from '@components/common/stix_core_objects/StixCoreObjectsMultiLineChart';
@@ -27,14 +27,14 @@ interface DashboardEntitiesVizProps {
     startDate: string;
     endDate: string;
   };
-  refreshTrigger: number;
+  refreshRate: number;
 }
 
 const DashboardEntitiesViz = ({
   widget,
   popover,
   config,
-  refreshTrigger,
+  refreshRate,
 }: DashboardEntitiesVizProps) => {
   const startDate = config.relativeDate
     ? computerRelativeDate(config.relativeDate)
@@ -93,6 +93,7 @@ const DashboardEntitiesViz = ({
           height={undefined} // because calling js component in ts
           title={undefined} // because calling js component in ts
           popover={popover}
+          refreshRate={refreshRate}
         />
       );
     case 'distribution-list':
@@ -165,7 +166,6 @@ const DashboardEntitiesViz = ({
           parameters={widget.parameters as object} // because calling js component in ts
           height={undefined}
           popover={popover}
-          refreshTrigger={refreshTrigger}
         />
       );
     case 'polar-area':
