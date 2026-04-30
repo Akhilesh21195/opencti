@@ -30,6 +30,7 @@ const DraftReview: FunctionComponent<DraftReviewProps> = ({ draftId }) => {
         <DraftReviewEntityList
           draftId={draftId}
           onSelectEntity={handleSelectEntity}
+          onQueryChange={() => setSelectedEntity(null)}
           rootRef={listContainerRef}
         />
       </Box>

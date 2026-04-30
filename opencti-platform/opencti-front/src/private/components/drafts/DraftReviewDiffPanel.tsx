@@ -542,7 +542,9 @@ const DraftReviewDiffPanelContent: FunctionComponent<DraftReviewDiffPanelContent
       const displayValue = idLabelMap[s] ?? s;
       return (
         <Box key={`${s}-${i}`} sx={{ mb: i < values.length - 1 ? 1 : 0, color: isRemoved ? 'text.secondary' : 'text.primary' }}>
-          <TruncatedRawValue value={displayValue} variant="text" />
+          <Typography sx={{ fontSize: 14, fontFamily: 'IBM Plex Sans, sans-serif', color: isRemoved ? 'text.secondary' : 'text.primary', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+            {displayValue}
+          </Typography>
         </Box>
       );
     });

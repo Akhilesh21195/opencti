@@ -132,12 +132,14 @@ export interface DraftEntitySelection {
 interface DraftReviewEntityListProps {
   draftId: string;
   onSelectEntity: (data: DraftEntitySelection) => void;
+  onQueryChange?: () => void;
   rootRef?: React.RefObject<HTMLDivElement>;
 }
 
 const DraftReviewEntityList: FunctionComponent<DraftReviewEntityListProps> = ({
   draftId,
   onSelectEntity,
+  onQueryChange,
   rootRef,
 }) => {
   const { t_i18n } = useFormatter();
@@ -161,7 +163,13 @@ const DraftReviewEntityList: FunctionComponent<DraftReviewEntityListProps> = ({
 
   const {
     filters,
+    searchTerm,
   } = viewStorage;
+
+  React.useEffect(() => {
+    onQueryChange?.();
+  }, [searchTerm, filters]);
+
   const contextFilters = useBuildEntityTypeBasedFilterContext('Stix-Core-Object', filters, { excludedEntityTypesParam: 'Container', draftId });
 
   const queryPaginationOptions = {
