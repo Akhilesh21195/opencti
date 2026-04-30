@@ -486,6 +486,7 @@ export const listDraftContainerObjects = async (context: AuthContext, user: Auth
   const relations = await fullRelationsList(draftContext, user, RELATION_OBJECT, {
     fromId: containerId,
     indices: [READ_INDEX_DRAFT_OBJECTS],
+    includeDeletedInDraft: true,
   });
 
   const result = [];
