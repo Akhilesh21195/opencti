@@ -491,10 +491,10 @@ const StixCoreObjectsList = ({
   [selection.filters, startDate, endDate, dateAttribute],
   ) as { filters: FilterGroup | null | undefined };
 
-  const filtersRef = useRef(filters);
-  useEffect(() => {
-    filtersRef.current = filters;
-  }, [filters]);
+  // const filtersRef = useRef(filters);
+  // useEffect(() => {
+  //   filtersRef.current = filters;
+  // }, [filters]);
 
   const reloadData = useCallback(() => {
     loadStixCoreObjectsList({
@@ -506,7 +506,7 @@ const StixCoreObjectsList = ({
     }, {
       fetchPolicy: 'store-and-network',
     });
-  }, [loadStixCoreObjectsList, first, orderBy, orderMode]);
+  }, [loadStixCoreObjectsList, first, orderBy, orderMode, filters]);
   useEffect(() => {
     reloadData();
   }, [reloadData]);

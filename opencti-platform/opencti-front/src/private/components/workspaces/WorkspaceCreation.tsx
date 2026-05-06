@@ -59,7 +59,7 @@ interface WorkspaceCreationProps {
   type: string;
 }
 
-const REFRESH_INTERVALS = [
+export const REFRESH_INTERVALS = [
   { label: '1 minute', value: 60 },
   { label: '5 minutes', value: 300 },
   { label: '15 minutes', value: 900 },
