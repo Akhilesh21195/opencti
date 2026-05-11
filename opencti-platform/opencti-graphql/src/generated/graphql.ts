@@ -6451,6 +6451,7 @@ export type CustomFieldDefinition = BasicObject & InternalObject & {
   modified?: Maybe<Scalars['DateTime']['output']>;
   name: Scalars['String']['output'];
   parent_types: Array<Scalars['String']['output']>;
+  select_options?: Maybe<Array<Scalars['String']['output']>>;
   standard_id: Scalars['String']['output'];
 };
 
@@ -6465,6 +6466,7 @@ export type CustomFieldDefinitionAddInput = {
   max_value?: InputMaybe<Scalars['Int']['input']>;
   min_value?: InputMaybe<Scalars['Int']['input']>;
   name: Scalars['String']['input'];
+  select_options?: InputMaybe<Array<Scalars['String']['input']>>;
 };
 
 export type CustomFieldDefinitionConnection = {
@@ -6492,6 +6494,8 @@ export type CustomFieldValue = {
   field_id: Scalars['ID']['output'];
   field_name: Scalars['String']['output'];
   int_value?: Maybe<Scalars['Int']['output']>;
+  select_value?: Maybe<Scalars['String']['output']>;
+  string_value?: Maybe<Scalars['String']['output']>;
 };
 
 export type CustomView = BasicObject & InternalObject & {
@@ -43059,6 +43063,7 @@ export type CustomFieldDefinitionResolvers<ContextType = any, ParentType extends
   modified?: Resolver<Maybe<ResolversTypes['DateTime']>, ParentType, ContextType>;
   name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   parent_types?: Resolver<Array<ResolversTypes['String']>, ParentType, ContextType>;
+  select_options?: Resolver<Maybe<Array<ResolversTypes['String']>>, ParentType, ContextType>;
   standard_id?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   __isTypeOf?: IsTypeOfResolverFn<ParentType, ContextType>;
 }>;
@@ -43077,6 +43082,8 @@ export type CustomFieldValueResolvers<ContextType = any, ParentType extends Reso
   field_id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   field_name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   int_value?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
+  select_value?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  string_value?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
 }>;
 
 export type CustomViewResolvers<ContextType = any, ParentType extends ResolversParentTypes['CustomView'] = ResolversParentTypes['CustomView']> = ResolversObject<{
