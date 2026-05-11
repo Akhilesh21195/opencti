@@ -9588,6 +9588,8 @@ type Query {
   stixObjectOrStixRelationships(first: Int, after: ID, search: String, filters: FilterGroup): StixObjectOrStixRelationshipConnection
   stixCoreObjectOrStixCoreRelationship(id: String!): StixCoreObjectOrStixCoreRelationship
   workflowDefinition(entityType: String!): WorkflowSchema
+  workflowDefinitionDrafts(entityType: String!): [WorkflowSchema!]!
+  workflowDefinitionStatus(id: ID!): WorkflowDefinitionStatus
   workflowInstance(entityId: String!): WorkflowInstance
   allowedNextStatuses(entityId: String!): [Status!]!
   allowedTransitions(entityId: String!): [WorkflowTransition!]!
@@ -10404,6 +10406,8 @@ type Mutation {
   stixSightingRelationshipAdd(input: StixSightingRelationshipAddInput!): StixSightingRelationship
   stixSightingRelationshipEdit(id: ID!): StixSightingRelationshipEditMutations
   workflowDefinitionSet(entityType: String!, definition: String!): EntitySetting
+  workflowDefinitionSave(entityType: String!, definition: String!): WorkflowSchema
+  workflowDefinitionPublish(id: ID!): WorkflowSchema
   workflowDefinitionDelete(entityType: String!): EntitySetting
   triggerWorkflowEvent(entityId: String!, eventName: String!): WorkflowTriggerResult!
   channelAdd(input: ChannelAddInput!): Channel
@@ -10743,6 +10747,23 @@ type WorkflowSchema {
   initialState: String!
   states: [WorkflowSerializedState!]!
   transitions: [WorkflowSerializedTransition!]!
+  published: Boolean
+  version: Int
+  entity_type_target: String
+  validation_errors: String
+}
+
+type WorkflowValidationError {
+  type: String!
+  message: String!
+  path: String
+}
+
+type WorkflowDefinitionStatus {
+  published: Boolean!
+  version: Int!
+  validationErrors: [WorkflowValidationError!]!
+  canPublish: Boolean!
 }
 
 type EntitySetting implements InternalObject & BasicObject {

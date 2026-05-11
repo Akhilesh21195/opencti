@@ -11,6 +11,7 @@ import { WorkflowFactory } from '../engine/workflow-factory';
 import { ENTITY_TYPE_WORKFLOW_DEFINITION, ENTITY_TYPE_WORKFLOW_INSTANCE, type TriggerResult } from '../types/workflow-types';
 
 import { validateWorkflowDefinitionData } from '../workflow-validation';
+import { validateWorkflowDefinitionData as validateWorkflowDefinitionDataV2 } from '../workflow-validation-v2';
 
 interface WorkflowInstanceStoreEntity extends BasicStoreEntity {
   currentState: string;
@@ -370,4 +371,241 @@ export const isStatusTemplateUsedInWorkflows = async (
     }
   }
   return false;
+};
+
+/**
+ * Save workflow definition as draft (autosave).
+ * Does NOT validate - allows saving invalid workflows with errors.
+ * Creates a new version instead of updating existing one.
+ */
+export const saveWorkflowDefinition = async (
+  context: AuthContext,
+  user: AuthUser,
+  entityType: string,
+  definition: string,
+): Promise<any> => {
+  const entitySetting = await getWorkflowConfig(context, user, entityType);
+  if (!entitySetting) {
+    throw FunctionalError('Entity setting not found for type', { entityType });
+  }
+
+  let definitionObj;
+  try {
+    definitionObj = JSON.parse(definition);
+  } catch (_error) {
+    throw FunctionalError('Invalid workflow definition JSON');
+  }
+
+  const executionContext = bypassDraftContext(context);
+  const executionUser = executionContext.user!;
+
+  // Validate and collect errors (don't throw)
+  const validationResult = await validateWorkflowDefinitionDataV2(
+    executionContext,
+    executionUser,
+    definition,
+    entityType,
+    undefined,
+    false, // Don't throw on errors
+  );
+
+  // Get all existing workflow definitions for this entity type
+  const existingWorkflows = await fullEntitiesList<any>(executionContext, executionUser, [ENTITY_TYPE_WORKFLOW_DEFINITION]);
+  const entityTypeWorkflows = existingWorkflows.filter(
+    (w: any) => w.entity_type_target === entityType,
+  );
+
+  // Calculate next version number
+  const maxVersion = entityTypeWorkflows.length > 0
+    ? Math.max(...entityTypeWorkflows.map((w: any) => w.workflow_version || 0))
+    : 0;
+  const nextVersion = maxVersion + 1;
+
+  const workflowName = definitionObj.name || `Workflow for ${entityType}`;
+
+  // Create new draft version
+  const workflowDefinitionInput = {
+    name: workflowName,
+    workflow_content: definition,
+    workflow_published: false,
+    workflow_version: nextVersion,
+    entity_type_target: entityType,
+    validation_errors: JSON.stringify(validationResult.errors),
+  };
+
+  const workflowDefinition = await createEntity(
+    executionContext,
+    executionUser,
+    workflowDefinitionInput,
+    ENTITY_TYPE_WORKFLOW_DEFINITION,
+  );
+
+  // Return the draft with validation status
+  const workflowContent = typeof workflowDefinition.workflow_content === 'string'
+    ? JSON.parse(workflowDefinition.workflow_content)
+    : workflowDefinition.workflow_content;
+
+  return {
+    ...workflowContent,
+    id: workflowDefinition.id,
+    name: workflowDefinition.name,
+    published: workflowDefinition.workflow_published,
+    version: workflowDefinition.workflow_version,
+    entity_type_target: workflowDefinition.entity_type_target,
+    validation_errors: workflowDefinition.validation_errors,
+  };
+};
+
+/**
+ * Publish a workflow definition draft.
+ * Only succeeds if the workflow passes validation.
+ * Sets this version as published and unpublishes all other versions.
+ */
+export const publishWorkflowDefinition = async (
+  context: AuthContext,
+  user: AuthUser,
+  workflowId: string,
+): Promise<any> => {
+  const executionContext = bypassDraftContext(context);
+  const executionUser = executionContext.user!;
+
+  // Load the workflow to publish
+  const workflow = await storeLoadById<any>(executionContext, executionUser, workflowId, ENTITY_TYPE_WORKFLOW_DEFINITION);
+  if (!workflow) {
+    throw FunctionalError('Workflow definition not found', { workflowId });
+  }
+
+  const definition = typeof workflow.workflow_content === 'string'
+    ? workflow.workflow_content
+    : JSON.stringify(workflow.workflow_content);
+
+  const entityType = workflow.entity_type_target;
+  if (!entityType) {
+    throw FunctionalError('Workflow entity_type_target not set');
+  }
+
+  // Validate the workflow (must be error-free to publish)
+  const validationResult = await validateWorkflowDefinitionDataV2(
+    executionContext,
+    executionUser,
+    definition,
+    entityType,
+    workflowId,
+    false,
+  );
+
+  if (!validationResult.isValid) {
+    throw FunctionalError('Cannot publish workflow with validation errors', {
+      errors: validationResult.errors,
+    });
+  }
+
+  // Get entity setting
+  const entitySetting = await getWorkflowConfig(context, user, entityType);
+  if (!entitySetting) {
+    throw FunctionalError('Entity setting not found for type', { entityType });
+  }
+
+  // Unpublish all other workflows for this entity type
+  const existingWorkflows = await fullEntitiesList<any>(executionContext, executionUser, [ENTITY_TYPE_WORKFLOW_DEFINITION]);
+  const entityTypeWorkflows = existingWorkflows.filter(
+    (w: any) => w.entity_type_target === entityType && w.id !== workflowId,
+  );
+
+  for (const otherWorkflow of entityTypeWorkflows) {
+    if (otherWorkflow.workflow_published) {
+      await updateAttribute(executionContext, executionUser, otherWorkflow.id, ENTITY_TYPE_WORKFLOW_DEFINITION, [
+        { key: 'workflow_published', value: [false] },
+      ]);
+    }
+  }
+
+  // Publish this workflow
+  await updateAttribute(executionContext, executionUser, workflowId, ENTITY_TYPE_WORKFLOW_DEFINITION, [
+    { key: 'workflow_published', value: [true] },
+    { key: 'validation_errors', value: [JSON.stringify([])] }, // Clear errors on publish
+  ]);
+
+  // Update EntitySetting to point to this workflow
+  await updateAttribute(executionContext, executionUser, entitySetting.id, 'EntitySetting', [
+    { key: 'workflow_id', value: [workflowId] },
+  ]);
+
+  // Return the published workflow
+  const publishedWorkflow = await storeLoadById<any>(executionContext, executionUser, workflowId, ENTITY_TYPE_WORKFLOW_DEFINITION);
+  const workflowContent = typeof publishedWorkflow.workflow_content === 'string'
+    ? JSON.parse(publishedWorkflow.workflow_content)
+    : publishedWorkflow.workflow_content;
+
+  return {
+    ...workflowContent,
+    id: publishedWorkflow.id,
+    name: publishedWorkflow.name,
+    published: publishedWorkflow.workflow_published,
+    version: publishedWorkflow.workflow_version,
+    entity_type_target: publishedWorkflow.entity_type_target,
+    validation_errors: publishedWorkflow.validation_errors,
+  };
+};
+
+/**
+ * Get all workflow definition drafts for an entity type.
+ * Returns all versions ordered by version DESC.
+ */
+export const getWorkflowDefinitionDrafts = async (
+  context: AuthContext,
+  user: AuthUser,
+  entityType: string,
+): Promise<any[]> => {
+  const executionContext = bypassDraftContext(context);
+  const executionUser = executionContext.user!;
+
+  const allWorkflows = await fullEntitiesList<any>(executionContext, executionUser, [ENTITY_TYPE_WORKFLOW_DEFINITION]);
+  const entityTypeWorkflows = allWorkflows
+    .filter((w: any) => w.entity_type_target === entityType)
+    .sort((a: any, b: any) => (b.workflow_version || 0) - (a.workflow_version || 0)); // DESC
+
+  return entityTypeWorkflows.map((workflow: any) => {
+    const workflowContent = typeof workflow.workflow_content === 'string'
+      ? JSON.parse(workflow.workflow_content)
+      : workflow.workflow_content;
+
+    return {
+      ...workflowContent,
+      id: workflow.id,
+      name: workflow.name,
+      published: workflow.workflow_published,
+      version: workflow.workflow_version,
+      entity_type_target: workflow.entity_type_target,
+      validation_errors: workflow.validation_errors,
+    };
+  });
+};
+
+/**
+ * Get validation status for a workflow definition.
+ */
+export const getWorkflowDefinitionStatus = async (
+  context: AuthContext,
+  user: AuthUser,
+  workflowId: string,
+): Promise<any> => {
+  const executionContext = bypassDraftContext(context);
+  const executionUser = executionContext.user!;
+
+  const workflow = await storeLoadById<any>(executionContext, executionUser, workflowId, ENTITY_TYPE_WORKFLOW_DEFINITION);
+  if (!workflow) {
+    throw FunctionalError('Workflow definition not found', { workflowId });
+  }
+
+  const validationErrors = workflow.validation_errors
+    ? (typeof workflow.validation_errors === 'string' ? JSON.parse(workflow.validation_errors) : workflow.validation_errors)
+    : [];
+
+  return {
+    published: workflow.workflow_published || false,
+    version: workflow.workflow_version || 0,
+    validationErrors,
+    canPublish: validationErrors.length === 0,
+  };
 };

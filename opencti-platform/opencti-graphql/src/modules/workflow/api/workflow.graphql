@@ -29,6 +29,23 @@ type WorkflowSchema {
     initialState: String!
     states: [WorkflowSerializedState!]!
     transitions: [WorkflowSerializedTransition!]!
+    published: Boolean
+    version: Int
+    entity_type_target: String
+    validation_errors: String
+}
+
+type WorkflowValidationError {
+    type: String!
+    message: String!
+    path: String
+}
+
+type WorkflowDefinitionStatus {
+    published: Boolean!
+    version: Int!
+    validationErrors: [WorkflowValidationError!]!
+    canPublish: Boolean!
 }
 
 extend type EntitySetting {
@@ -65,6 +82,8 @@ extend type DraftWorkspace {
 
 extend type Query {
     workflowDefinition(entityType: String!): WorkflowSchema @auth(for: [SETTINGS_SETCUSTOMIZATION])
+    workflowDefinitionDrafts(entityType: String!): [WorkflowSchema!]! @auth(for: [SETTINGS_SETCUSTOMIZATION])
+    workflowDefinitionStatus(id: ID!): WorkflowDefinitionStatus @auth(for: [SETTINGS_SETCUSTOMIZATION])
     workflowInstance(entityId: String!): WorkflowInstance @auth(for: [KNOWLEDGE_KNUPDATE])
     allowedNextStatuses(entityId: String!): [Status!]! @auth(for: [KNOWLEDGE_KNUPDATE])
     allowedTransitions(entityId: String!): [WorkflowTransition!]! @auth(for: [KNOWLEDGE_KNUPDATE])
@@ -72,6 +91,8 @@ extend type Query {
 
 extend type Mutation {
     workflowDefinitionSet(entityType: String!, definition: String!): EntitySetting @auth(for: [SETTINGS_SETCUSTOMIZATION])
+    workflowDefinitionSave(entityType: String!, definition: String!): WorkflowSchema @auth(for: [SETTINGS_SETCUSTOMIZATION])
+    workflowDefinitionPublish(id: ID!): WorkflowSchema @auth(for: [SETTINGS_SETCUSTOMIZATION])
     workflowDefinitionDelete(entityType: String!): EntitySetting @auth(for: [SETTINGS_SETCUSTOMIZATION])
     triggerWorkflowEvent(entityId: String!, eventName: String!): WorkflowTriggerResult! @auth(for: [KNOWLEDGE_KNUPDATE])
 }

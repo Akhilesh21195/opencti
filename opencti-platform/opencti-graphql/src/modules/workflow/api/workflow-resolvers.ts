@@ -7,12 +7,22 @@ import {
   getWorkflowInstance,
   setWorkflowDefinition,
   triggerWorkflowEvent,
+  saveWorkflowDefinition,
+  publishWorkflowDefinition,
+  getWorkflowDefinitionDrafts,
+  getWorkflowDefinitionStatus,
 } from '../domain/workflow-domain';
 
 const workflowResolvers = {
   Query: {
     workflowDefinition: (_: any, { entityType }: { entityType: string }, context: AuthContext) => {
       return getWorkflowDefinition(context, context.user!, entityType);
+    },
+    workflowDefinitionDrafts: (_: any, { entityType }: { entityType: string }, context: AuthContext) => {
+      return getWorkflowDefinitionDrafts(context, context.user!, entityType);
+    },
+    workflowDefinitionStatus: (_: any, { id }: { id: string }, context: AuthContext) => {
+      return getWorkflowDefinitionStatus(context, context.user!, id);
     },
     workflowInstance: (_: any, { entityId }: { entityId: string }, context: AuthContext) => {
       // Logic for resolving workflowInstance
@@ -28,6 +38,12 @@ const workflowResolvers = {
   Mutation: {
     workflowDefinitionSet: (_: any, { entityType, definition }: { entityType: string; definition: string }, context: AuthContext) => {
       return setWorkflowDefinition(context, context.user!, entityType, definition);
+    },
+    workflowDefinitionSave: (_: any, { entityType, definition }: { entityType: string; definition: string }, context: AuthContext) => {
+      return saveWorkflowDefinition(context, context.user!, entityType, definition);
+    },
+    workflowDefinitionPublish: (_: any, { id }: { id: string }, context: AuthContext) => {
+      return publishWorkflowDefinition(context, context.user!, id);
     },
     workflowDefinitionDelete: (_: any, { entityType }: { entityType: string }, context: AuthContext) => {
       return deleteWorkflowDefinition(context, context.user!, entityType);

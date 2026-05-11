@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
 import ReactFlow, { Edge, EdgeMouseHandler, Node, NodeMouseHandler, Panel, useEdgesState, useNodesState, useReactFlow } from 'reactflow';
 import 'reactflow/dist/style.css';
 import WorkflowEditionDrawer from './WorkflowEditionDrawer';
@@ -6,8 +6,7 @@ import useWorkflowLayout, { LayoutOptions, Direction } from './hooks/useWorkflow
 import nodeTypes from './NodeTypes';
 import edgeTypes from './EdgeTypes';
 import Button from '@common/button/Button';
-import { Typography } from '@mui/material';
-import { SaveOutlined } from '@mui/icons-material';
+import { Typography, CircularProgress } from '@mui/material';
 import { NEW_STATUS_NAME, transformToWorkflowDefinition, WorkflowNodeType } from './utils';
 import { graphql, PreloadedQuery, usePreloadedQuery } from 'react-relay';
 import { workflowQuery } from '../SubTypeWorkflow';
@@ -15,16 +14,60 @@ import { SubTypeWorkflowQuery } from '../__generated__/SubTypeWorkflowQuery.grap
 import useApiMutation from '../../../../../utils/hooks/useApiMutation';
 import { useFormatter } from '../../../../../components/i18n';
 import { WorkflowDefinitionMutation } from './__generated__/WorkflowDefinitionMutation.graphql';
+import { WorkflowDefinitionSaveMutation } from './__generated__/WorkflowDefinitionSaveMutation.graphql';
+import { WorkflowDefinitionPublishMutation } from './__generated__/WorkflowDefinitionPublishMutation.graphql';
 import { useWorkflowInitialElements } from './hooks/useWorkflowInitialElements';
 import { usePlaceholdersSync } from './hooks/usePlaceholdersSync';
 import { useStatusConnection } from './hooks/useStatusConnection';
 import { useTheme } from '@mui/material/styles';
 import type { Theme } from '../../../../../components/Theme';
+import PublishButton from './PublishButton';
 
 const workflowDefinitionSetMutation = graphql`
   mutation WorkflowDefinitionMutation($entityType: String!, $definition: String!) {
     workflowDefinitionSet(entityType: $entityType, definition: $definition) {
       id
+    }
+  }
+`;
+
+const workflowDefinitionSaveMutation = graphql`
+  mutation WorkflowDefinitionSaveMutation($entityType: String!, $definition: String!) {
+    workflowDefinitionSave(entityType: $entityType, definition: $definition) {
+      id
+      name
+      published
+      version
+      entity_type_target
+      validation_errors
+    }
+  }
+`;
+
+const workflowDefinitionPublishMutation = graphql`
+  mutation WorkflowDefinitionPublishMutation($id: ID!) {
+    workflowDefinitionPublish(id: $id) {
+      id
+      name
+      published
+      version
+      entity_type_target
+      validation_errors
+    }
+  }
+`;
+
+const workflowDefinitionStatusQuery = graphql`
+  query WorkflowDefinitionStatusQuery($id: ID!) {
+    workflowDefinitionStatus(id: $id) {
+      published
+      version
+      validationErrors {
+        type
+        message
+        path
+      }
+      canPublish
     }
   }
 `;
@@ -70,18 +113,102 @@ const Workflow = ({ queryRef }: { queryRef: PreloadedQuery<SubTypeWorkflowQuery>
     fitView();
   }, [nodes, edges, fitView]);
 
-  // Update workflow definition
+  // Autosave state
+  const [currentWorkflowId, setCurrentWorkflowId] = useState<string | null>(workflowDefinition?.id || null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [validationStatus, setValidationStatus] = useState<any>(null);
+  const autosaveTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Autosave mutation (creates new versions)
+  const [saveWorkflowDefinitionMutation] = useApiMutation<WorkflowDefinitionSaveMutation>(
+    workflowDefinitionSaveMutation,
+  );
+
+  // Publish mutation
+  const [publishWorkflowDefinitionMutation] = useApiMutation<WorkflowDefinitionPublishMutation>(
+    workflowDefinitionPublishMutation,
+    undefined,
+    { successMessage: t_i18n('Workflow published successfully') },
+  );
+
+  // Legacy save mutation (kept for compatibility)
   const [saveWorkflowDefinition] = useApiMutation<WorkflowDefinitionMutation>(
     workflowDefinitionSetMutation,
     undefined,
     { successMessage: t_i18n('Workflow successfully updated') },
   );
 
-  const onSave = () => {
-    const finalSchema = transformToWorkflowDefinition(nodes, edges, workflowDefinition);
-    saveWorkflowDefinition({
-      variables: { entityType: 'DraftWorkspace', definition: JSON.stringify(finalSchema) },
-    });
+  // Autosave effect with debounce (500ms)
+  useEffect(() => {
+    // Clear existing timer
+    if (autosaveTimerRef.current) {
+      clearTimeout(autosaveTimerRef.current);
+    }
+
+    // Don't autosave if no nodes (empty workflow)
+    if (nodes.length === 0) {
+      return;
+    }
+
+    // Set new timer for autosave
+    autosaveTimerRef.current = setTimeout(() => {
+      const finalSchema = transformToWorkflowDefinition(nodes, edges, workflowDefinition);
+      setIsSaving(true);
+
+      saveWorkflowDefinitionMutation({
+        variables: {
+          entityType: 'DraftWorkspace',
+          definition: JSON.stringify(finalSchema),
+        },
+        onCompleted: (data: any) => {
+          setIsSaving(false);
+          if (data?.workflowDefinitionSave) {
+            setCurrentWorkflowId(data.workflowDefinitionSave.id);
+            // Parse validation errors
+            const errors = data.workflowDefinitionSave.validation_errors
+              ? JSON.parse(data.workflowDefinitionSave.validation_errors)
+              : [];
+            setValidationStatus({
+              published: data.workflowDefinitionSave.published,
+              version: data.workflowDefinitionSave.version,
+              validationErrors: errors,
+              canPublish: errors.length === 0,
+            });
+          }
+        },
+        onError: () => {
+          setIsSaving(false);
+        },
+      });
+    }, 500); // 500ms debounce
+
+    // Cleanup on unmount
+    return () => {
+      if (autosaveTimerRef.current) {
+        clearTimeout(autosaveTimerRef.current);
+      }
+    };
+  }, [nodes, edges]); // Re-run when nodes or edges change
+
+  const handlePublish = () => {
+    if (currentWorkflowId && validationStatus?.canPublish) {
+      publishWorkflowDefinitionMutation({
+        variables: { id: currentWorkflowId },
+        onCompleted: (data: any) => {
+          if (data?.workflowDefinitionPublish) {
+            const errors = data.workflowDefinitionPublish.validation_errors
+              ? JSON.parse(data.workflowDefinitionPublish.validation_errors)
+              : [];
+            setValidationStatus({
+              published: data.workflowDefinitionPublish.published,
+              version: data.workflowDefinitionPublish.version,
+              validationErrors: errors,
+              canPublish: errors.length === 0,
+            });
+          }
+        },
+      });
+    }
   };
 
   // Edit status and trantions
@@ -141,9 +268,14 @@ const Workflow = ({ queryRef }: { queryRef: PreloadedQuery<SubTypeWorkflowQuery>
       >
         {nodes.length ? (
           <Panel position="top-right" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <Button onClick={onSave} startIcon={<SaveOutlined />} variant="secondary">
-              {t_i18n('Save')}
-            </Button>
+            {isSaving && (
+              <CircularProgress size={20} sx={{ alignSelf: 'center' }} />
+            )}
+            <PublishButton
+              validationStatus={validationStatus}
+              onPublish={handlePublish}
+              disabled={isSaving}
+            />
             <Button
               onClick={() => {
                 setSelectedElement({

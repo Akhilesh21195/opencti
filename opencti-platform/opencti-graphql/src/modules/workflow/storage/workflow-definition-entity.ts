@@ -21,6 +21,10 @@ const WORKFLOW_DEFINITION_DEFINITION: ModuleDefinition<any, any> = {
     { name: 'name', label: 'Name', type: 'string', format: 'short', mandatoryType: 'external', editDefault: true, multiple: false, upsert: true, isFilterable: true },
     { name: 'description', label: 'Description', type: 'string', format: 'text', mandatoryType: 'no', editDefault: true, multiple: false, upsert: true, isFilterable: true },
     { name: 'workflow_content', label: 'Workflow content', type: 'string', format: 'json', mandatoryType: 'external', editDefault: true, multiple: false, upsert: true, isFilterable: false },
+    { name: 'workflow_published', label: 'Workflow published', type: 'boolean', mandatoryType: 'no', editDefault: false, multiple: false, upsert: false, isFilterable: true },
+    { name: 'workflow_version', label: 'Workflow version', type: 'numeric', precision: 'integer', mandatoryType: 'no', editDefault: false, multiple: false, upsert: false, isFilterable: true },
+    { name: 'entity_type_target', label: 'Entity type target', type: 'string', format: 'short', mandatoryType: 'no', editDefault: true, multiple: false, upsert: true, isFilterable: true },
+    { name: 'validation_errors', label: 'Validation errors', type: 'string', format: 'json', mandatoryType: 'no', editDefault: false, multiple: false, upsert: false, isFilterable: false },
   ],
   relations: [],
   representative: (stix: any) => {
