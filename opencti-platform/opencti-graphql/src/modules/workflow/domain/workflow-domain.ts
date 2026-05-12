@@ -10,8 +10,7 @@ import { findByType as findEntitySettingByType } from '../../entitySetting/entit
 import { WorkflowFactory } from '../engine/workflow-factory';
 import { ENTITY_TYPE_WORKFLOW_DEFINITION, ENTITY_TYPE_WORKFLOW_INSTANCE, type TriggerResult } from '../types/workflow-types';
 
-import { validateWorkflowDefinitionData } from '../workflow-validation';
-import { validateWorkflowDefinitionData as validateWorkflowDefinitionDataV2 } from '../workflow-validation-v2';
+import { validateWorkflowDefinitionData } from '../workflow-validation-v2';
 
 interface WorkflowInstanceStoreEntity extends BasicStoreEntity {
   currentState: string;
@@ -126,7 +125,15 @@ export const setWorkflowDefinition = async (
   const executionContext = bypassDraftContext(context);
   const executionUser = executionContext.user!;
 
-  await validateWorkflowDefinitionData(executionContext, executionUser, definition, entityType, entitySetting.workflow_id ?? undefined);
+  // Validate the workflow definition (throws on error for backward compatibility)
+  await validateWorkflowDefinitionData(
+    executionContext,
+    executionUser,
+    definition,
+    entityType,
+    entitySetting.workflow_id ?? undefined,
+    true, // throwOnError = true for legacy behavior
+  );
 
   const workflowName = definitionObj.name || `Workflow for ${entityType}`;
 
@@ -400,7 +407,7 @@ export const saveWorkflowDefinition = async (
   const executionUser = executionContext.user!;
 
   // Validate and collect errors (don't throw)
-  const validationResult = await validateWorkflowDefinitionDataV2(
+  const validationResult = await validateWorkflowDefinitionData(
     executionContext,
     executionUser,
     definition,
@@ -485,7 +492,7 @@ export const publishWorkflowDefinition = async (
   }
 
   // Validate the workflow (must be error-free to publish)
-  const validationResult = await validateWorkflowDefinitionDataV2(
+  const validationResult = await validateWorkflowDefinitionData(
     executionContext,
     executionUser,
     definition,
