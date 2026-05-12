@@ -491,11 +491,6 @@ const StixCoreObjectsList = ({
   [selection.filters, startDate, endDate, dateAttribute],
   ) as { filters: FilterGroup | null | undefined };
 
-  // const filtersRef = useRef(filters);
-  // useEffect(() => {
-  //   filtersRef.current = filters;
-  // }, [filters]);
-
   const reloadData = useCallback(() => {
     loadStixCoreObjectsList({
       types: DATA_SELECTION_TYPES,
