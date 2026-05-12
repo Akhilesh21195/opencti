@@ -14,7 +14,7 @@ import { Dashboard_workspace$data } from './__generated__/Dashboard_workspace.gr
 import { Stack } from '@mui/material';
 import { useTheme } from '@mui/styles';
 import { Theme } from '../../../../components/Theme';
-import { EXPORT_KEEP_CLASS } from '../../../../utils/Image';
+import { EXPORT_KEEP_CLASS, EXPORT_REMOVE_CLASS } from '../../../../utils/Image';
 
 interface DashboardTimeFiltersProps {
   workspace: Dashboard_workspace$data | InvestigationGraph_fragment$data;
@@ -54,11 +54,12 @@ const DashboardTimeFilters: React.FC<DashboardTimeFiltersProps> = ({
       needs={[EXPLORE_EXUPDATE, INVESTIGATION_INUPDATE]}
       hasAccess={canEdit}
     >
-      <Stack direction="row" gap={1} className={EXPORT_KEEP_CLASS}>
+      <Stack direction="row" gap={1}>
         <FormControl
           size="small"
           style={{ width: 194, marginLeft: 20 }}
           variant="outlined"
+          className={config.relativeDate ? EXPORT_KEEP_CLASS : EXPORT_REMOVE_CLASS}
         >
           <InputLabel
             id="relative"
@@ -94,6 +95,7 @@ const DashboardTimeFilters: React.FC<DashboardTimeFiltersProps> = ({
           label={t_i18n('Start date')}
           disableFuture
           disabled={!!config.relativeDate}
+          className={config.startDate ? EXPORT_KEEP_CLASS : EXPORT_REMOVE_CLASS}
           onChange={(value: Date | null, context) => !context.validationError && handleChangeDate('startDate', value)}
         />
         <DatePicker
@@ -101,6 +103,7 @@ const DashboardTimeFilters: React.FC<DashboardTimeFiltersProps> = ({
           label={t_i18n('End date')}
           disabled={!!config.relativeDate}
           disableFuture
+          className={config.endDate ? EXPORT_KEEP_CLASS : EXPORT_REMOVE_CLASS}
           onChange={(value: Date | null, context) => !context.validationError && handleChangeDate('endDate', value)}
         />
       </Stack>

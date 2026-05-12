@@ -11,9 +11,14 @@ const ignoredClasses = [
 ];
 
 export const EXPORT_KEEP_CLASS = 'export-keep';
+export const EXPORT_REMOVE_CLASS = 'export-remove';
 
 const isNodeKeptAtExport = (domNode) => {
   return domNode.closest?.(`.${EXPORT_KEEP_CLASS}`);
+};
+
+const isNodeRemovedAtExport = (domNode) => {
+  return domNode.closest?.(`.${EXPORT_REMOVE_CLASS}`);
 };
 
 export const exportImage = (
@@ -35,6 +40,7 @@ export const exportImage = (
         style: { margin: '0' },
         filter: (domNode) => {
           if (isNodeKeptAtExport(domNode)) return true;
+          if (isNodeRemovedAtExport(domNode)) return false;
           if (domNode.className) {
             for (const ignoredClass of ignoredClasses) {
               if (domNode.className.toString().includes(ignoredClass)) {
@@ -85,6 +91,7 @@ export const exportPdf = (
         imagePlaceholder: '', // ignore image fetch failure, and display empty area
         filter: (domNode) => {
           if (isNodeKeptAtExport(domNode)) return true;
+          if (isNodeRemovedAtExport(domNode)) return false;
           if (domNode.className) {
             for (const ignoredClass of ignoredClasses) {
               if (domNode.className.toString().includes(ignoredClass)) {
