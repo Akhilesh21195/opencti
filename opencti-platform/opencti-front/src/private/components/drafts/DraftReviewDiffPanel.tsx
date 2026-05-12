@@ -624,7 +624,7 @@ const DraftReviewDiffPanelContent: FunctionComponent<DraftReviewDiffPanelContent
         {isContainer && (
           <Suspense fallback={<Loader />}>
             <Typography variant="h3" sx={{ fontWeight: 800 }}>
-              {t_i18n('Data in container')}
+              {t_i18n('Entities, observables & relations contained into container')}
             </Typography>
             <ContainerObjectsTab draftId={draftId} containerId={entityId} />
           </Suspense>
@@ -671,7 +671,7 @@ const DraftReviewDiffPanelContent: FunctionComponent<DraftReviewDiffPanelContent
       {isContainer && (
         <Suspense fallback={<Loader />}>
           <Typography variant="h3" sx={{ fontWeight: 800 }}>
-            {t_i18n('Data in container')}
+            {t_i18n('Entities, observables & relations contained into container')}
           </Typography>
           <ContainerObjectsTab draftId={draftId} containerId={entityId} />
         </Suspense>
