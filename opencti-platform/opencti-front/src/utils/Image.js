@@ -21,6 +21,19 @@ const isNodeRemovedAtExport = (domNode) => {
   return domNode.closest?.(`.${EXPORT_REMOVE_CLASS}`);
 };
 
+const isDomNodeKeptAtExport = (domNode) => {
+  if (isNodeKeptAtExport(domNode)) return true;
+  if (isNodeRemovedAtExport(domNode)) return false;
+  if (domNode.className) {
+    for (const ignoredClass of ignoredClasses) {
+      if (domNode.className.toString().includes(ignoredClass)) {
+        return false;
+      }
+    }
+  }
+  return true;
+};
+
 export const exportImage = (
   domElementId,
   currentWidth,
@@ -38,18 +51,7 @@ export const exportImage = (
         pixelRatio,
         backgroundColor,
         style: { margin: '0' },
-        filter: (domNode) => {
-          if (isNodeKeptAtExport(domNode)) return true;
-          if (isNodeRemovedAtExport(domNode)) return false;
-          if (domNode.className) {
-            for (const ignoredClass of ignoredClasses) {
-              if (domNode.className.toString().includes(ignoredClass)) {
-                return false;
-              }
-            }
-          }
-          return true;
-        },
+        filter: isDomNodeKeptAtExport,
         onImageErrorHandler: () => {
           // We do nothing, it's just to avoid crashing export in case of image error.
         },
@@ -89,18 +91,7 @@ export const exportPdf = (
         backgroundColor,
         style: { margin: '0' },
         imagePlaceholder: '', // ignore image fetch failure, and display empty area
-        filter: (domNode) => {
-          if (isNodeKeptAtExport(domNode)) return true;
-          if (isNodeRemovedAtExport(domNode)) return false;
-          if (domNode.className) {
-            for (const ignoredClass of ignoredClasses) {
-              if (domNode.className.toString().includes(ignoredClass)) {
-                return false;
-              }
-            }
-          }
-          return true;
-        },
+        filter: isDomNodeKeptAtExport,
         onImageErrorHandler: () => {
           // We do nothing, it's just to avoid crashing export in case of image error.
         },
