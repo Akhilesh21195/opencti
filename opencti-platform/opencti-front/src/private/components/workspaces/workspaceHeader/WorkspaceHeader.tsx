@@ -20,6 +20,8 @@ import WorkspaceEditionContainer from '@components/workspaces/WorkspaceEditionCo
 import { WorkspaceHeaderFragment$key } from '@components/workspaces/workspaceHeader/__generated__/WorkspaceHeaderFragment.graphql';
 import { useFormatter } from '../../../../components/i18n';
 
+export const DASHBOARD_BUTTONS_STYLE: React.CSSProperties = { display: 'flex', gap: '8px' };
+
 const workspaceHeaderFragment = graphql`
   fragment WorkspaceHeaderFragment on Workspace {
     id
@@ -106,7 +108,7 @@ const WorkspaceHeader = ({
         </div>
         <div
           id="dashboard-buttons"
-          style={{ display: 'flex', gap: '8px' }}
+          style={DASHBOARD_BUTTONS_STYLE}
         >
           <ExportButtons
             domElementId="container"
