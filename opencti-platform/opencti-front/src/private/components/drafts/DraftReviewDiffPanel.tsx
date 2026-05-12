@@ -98,7 +98,7 @@ interface PatchValue {
 
 type UpdatesPatch = Record<string, PatchValue>;
 
-const EXCLUDED_PATCH_FIELDS = new Set(['standard_id']);
+const EXCLUDED_PATCH_FIELDS = new Set(['standard_id', 'objects']);
 
 const parseUpdatesPatch = (rawPatch: string | null | undefined): Change[] => {
   if (!rawPatch) return [];
@@ -494,7 +494,7 @@ const DraftReviewEntityFields: FunctionComponent<DraftReviewEntityFieldsProps> =
   );
 
   const rawFields: ReadonlyArray<{ field: string; values: ReadonlyArray<string> }> = fieldsData.draftWorkspaceEntityFields ?? [];
-  const changes: Change[] = rawFields.map(({ field, values }) => ({
+  const changes: Change[] = rawFields.filter(({ field }) => !EXCLUDED_PATCH_FIELDS.has(field)).map(({ field, values }) => ({
     field,
     removed: mode === 'delete' ? [...values] : [],
     added: mode === 'create' ? [...values] : [],
