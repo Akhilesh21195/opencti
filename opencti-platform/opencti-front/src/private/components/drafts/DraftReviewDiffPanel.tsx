@@ -17,7 +17,7 @@ import { DraftReviewDiffPanelEntityRelationsQuery } from './__generated__/DraftR
 import { DraftReviewDiffPanelEntityContainerRefsQuery } from './__generated__/DraftReviewDiffPanelEntityContainerRefsQuery.graphql';
 import { resolveLink } from '../../../utils/Entity';
 import { Link } from 'react-router-dom';
-import TruncatedRawValue from '../common/drawer/TruncatedRawValue';
+import { useComputeLink } from '../../../utils/hooks/useAppData';
 import { containerTypes } from '../../../utils/hooks/useAttributes';
 
 const draftReviewDiffPanelSubTypeQuery = graphql`
@@ -157,6 +157,7 @@ interface ContainerObjectsTabProps {
 
 const ContainerObjectsTab: FunctionComponent<ContainerObjectsTabProps> = ({ draftId, containerId }) => {
   const { t_i18n } = useFormatter();
+  const computeLink = useComputeLink();
 
   const data = useLazyLoadQuery<DraftReviewDiffPanelContainerObjectsQuery>(
     draftReviewDiffPanelContainerObjectsQuery,
@@ -190,6 +191,7 @@ const ContainerObjectsTab: FunctionComponent<ContainerObjectsTabProps> = ({ draf
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
         {objects.map((obj) => {
           const isAdd = obj.draft_operation === 'add';
+          const objectLink = computeLink({ id: obj.entity_id, entity_type: obj.entity_type });
           return (
             <Box
               key={obj.entity_id}
@@ -212,6 +214,18 @@ const ContainerObjectsTab: FunctionComponent<ContainerObjectsTabProps> = ({ draf
                 <Typography sx={{ fontSize: 14, fontFamily: 'IBM Plex Sans, sans-serif', color: 'text.primary', wordBreak: 'break-word' }}>
                   {obj.representative_main ?? obj.entity_id}
                 </Typography>
+                {objectLink && (
+                  <IconButton
+                    component={Link}
+                    to={objectLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    size="small"
+                    sx={{ width: 26, height: 26, borderRadius: '4px', color: 'primary.main', backgroundColor: 'action.hover', flexShrink: 0 }}
+                  >
+                    <LaunchIcon sx={{ fontSize: 18 }} />
+                  </IconButton>
+                )}
               </Box>
             </Box>
           );
@@ -228,6 +242,7 @@ interface EntityRelationsTabProps {
 
 const EntityRelationsTab: FunctionComponent<EntityRelationsTabProps> = ({ draftId, entityId }) => {
   const { t_i18n } = useFormatter();
+  const computeLink = useComputeLink();
 
   const data = useLazyLoadQuery<DraftReviewDiffPanelEntityRelationsQuery>(
     draftReviewDiffPanelEntityRelationsQuery,
@@ -261,6 +276,13 @@ const EntityRelationsTab: FunctionComponent<EntityRelationsTabProps> = ({ draftI
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
         {relations.map((rel) => {
           const isCreate = rel.draft_operation === 'create';
+          const relationLink = computeLink({
+            id: rel.relation_id,
+            entity_type: rel.relationship_type,
+            relationship_type: rel.relationship_type,
+            from: rel.from_id && rel.from_type ? { id: rel.from_id, entity_type: rel.from_type } : undefined,
+            to: rel.to_id && rel.to_type ? { id: rel.to_id, entity_type: rel.to_type } : undefined,
+          });
           return (
             <Box
               key={rel.relation_id}
@@ -279,12 +301,24 @@ const EntityRelationsTab: FunctionComponent<EntityRelationsTabProps> = ({ draftI
                   {rel.relationship_type}
                 </Typography>
               </Box>
-              <Box sx={{ flex: 3 }}>
+              <Box sx={{ flex: 3, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Typography sx={{ fontSize: 14, fontFamily: 'IBM Plex Sans, sans-serif', color: 'text.primary', wordBreak: 'break-word' }}>
                   {rel.from_name || rel.from_id}
                   <Box component="span" sx={{ mx: 1, color: 'text.secondary' }}>→</Box>
                   {rel.to_name || rel.to_id}
                 </Typography>
+                {relationLink && (
+                  <IconButton
+                    component={Link}
+                    to={relationLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    size="small"
+                    sx={{ width: 26, height: 26, borderRadius: '4px', color: 'primary.main', backgroundColor: 'action.hover', flexShrink: 0 }}
+                  >
+                    <LaunchIcon sx={{ fontSize: 18 }} />
+                  </IconButton>
+                )}
               </Box>
             </Box>
           );
@@ -334,6 +368,8 @@ const EntityContainerRefsTab: FunctionComponent<EntityContainerRefsTabProps> = (
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
         {refs.map((ref) => {
           const isAdd = ref.draft_operation === 'add';
+          const containerBaseLink = resolveLink(ref.container_type);
+          const containerLink = containerBaseLink ? `${containerBaseLink}/${ref.container_id}` : undefined;
           return (
             <Box
               key={ref.container_id}
@@ -352,10 +388,22 @@ const EntityContainerRefsTab: FunctionComponent<EntityContainerRefsTabProps> = (
                   {t_i18n(`entity_${ref.container_type}`)}
                 </Typography>
               </Box>
-              <Box sx={{ flex: 2 }}>
+              <Box sx={{ flex: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Typography sx={{ fontSize: 14, fontFamily: 'IBM Plex Sans, sans-serif', color: 'text.primary', wordBreak: 'break-word' }}>
                   {ref.container_name || ref.container_id}
                 </Typography>
+                {containerLink && (
+                  <IconButton
+                    component={Link}
+                    to={containerLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    size="small"
+                    sx={{ width: 26, height: 26, borderRadius: '4px', color: 'primary.main', backgroundColor: 'action.hover', flexShrink: 0 }}
+                  >
+                    <LaunchIcon sx={{ fontSize: 18 }} />
+                  </IconButton>
+                )}
               </Box>
             </Box>
           );
