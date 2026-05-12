@@ -10505,8 +10505,6 @@ type Mutation {
   caseTemplateRelationDelete(id: ID!, toId: StixRef!, relationship_type: String!): CaseTemplate
   caseIncidentAdd(input: CaseIncidentAddInput!): CaseIncident
   caseIncidentDelete(id: ID!): ID
-  caseIncidentSetCustomFieldValue(id: ID!, fieldId: ID!, value: String!): CaseIncident
-  caseIncidentRemoveCustomFieldValue(id: ID!, fieldId: ID!): CaseIncident
   caseRfiAdd(input: CaseRfiAddInput!): CaseRfi
   caseRfiDelete(id: ID!): ID
   caseRfiApprove(id: ID!): CaseRfi

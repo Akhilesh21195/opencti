@@ -5,10 +5,6 @@ import {
   BULK_SEARCH_KEYWORDS_FILTER,
   BULK_SEARCH_KEYWORDS_FILTER_KEYS,
   COMPUTED_RELIABILITY_FILTER,
-  CUSTOM_FIELD_INT_VALUE_SUBFILTER,
-  CUSTOM_FIELD_NAME_SUBFILTER,
-  CUSTOM_FIELD_SELECT_VALUE_SUBFILTER,
-  CUSTOM_FIELD_STRING_VALUE_SUBFILTER,
   CUSTOM_FIELD_VALUE_FILTER,
   ID_SUBFILTER,
   IDS_FILTER,
@@ -562,107 +558,41 @@ const adaptFilterToPirFilterKeys = async (context: AuthContext, user: AuthUser, 
 };
 
 const adaptFilterToCustomFieldValueFilterKey = (filter: Filter) => {
-  const { values, operator, mode = FilterMode.Or } = filter;
+  const { values, operator, mode } = filter;
   const op: string = operator ?? FilterOperator.Eq;
 
-  // --- New encoded-string format: each value is "fieldName|subKey|value" ---
-  // (used by the standard filter bar via useSearchEntities)
-  if (values.length > 0 && typeof values[0] === 'string' && (values[0] as string).includes('|')) {
-    const nestedFilters = values.flatMap((encodedValue: any) => {
-      const parts = (encodedValue as string).split('|');
-      if (parts.length !== 3) return [];
-      const [fieldName, subKey, subValue] = parts;
-      return [{
-        key: ['custom_field_values'],
-        values: [],
-        nested: [
-          { key: 'field_name', values: [fieldName], operator: FilterOperator.Eq },
-          { key: subKey, values: [subValue], operator: op },
-        ],
-      }];
-    });
-    if (nestedFilters.length === 0) {
-      throw FunctionalError('customFieldValue filter has no valid encoded values', { filter });
-    }
-    if (nestedFilters.length === 1) {
-      return { newFilter: nestedFilters[0], newFilterGroup: undefined };
-    }
-    return {
-      newFilter: undefined,
-      newFilterGroup: {
-        mode: mode ?? FilterMode.Or,
-        filters: nestedFilters,
-        filterGroups: [],
-      },
-    };
+  if (values.length === 0) {
+    throw FunctionalError('customFieldValue filter requires at least one value', { filter });
   }
 
-  // --- Legacy nested-object format (backward compat) ---
-  const fieldNameSubFilter = filter.values.find((v: any) => v.key === CUSTOM_FIELD_NAME_SUBFILTER);
-  const fieldName = fieldNameSubFilter?.values?.[0];
-  if (!fieldName) {
-    throw FunctionalError('customFieldValue filter requires a field_name subfilter', { filter });
-  }
+  // Format: "fieldName|subKey|value"  e.g. "x_opencti_cf_gravity|select_value|G1"
+  // Flat storage: fieldName IS the ES key — subKey is used only to hint the value type (ignored for query)
+  const flatFilters = values.flatMap((encodedValue: any) => {
+    if (typeof encodedValue !== 'string') return [];
+    const parts = (encodedValue as string).split('|');
+    if (parts.length !== 3) return [];
+    const [fieldName, , subValue] = parts;
+    return [{
+      key: [fieldName],
+      values: [subValue],
+      operator: op,
+    }];
+  });
 
-  // --- integer ---
-  const intSubFilter = filter.values.find((v: any) => v.key === CUSTOM_FIELD_INT_VALUE_SUBFILTER);
-  if (intSubFilter) {
-    const parsedValues: (number | string)[] = intSubFilter.values.map((v: any) => {
-      const num = Number(v);
-      return Number.isFinite(num) ? num : v;
-    });
-    const intNestedClauses = op === FilterOperator.Eq
-      ? [
-          { key: CUSTOM_FIELD_INT_VALUE_SUBFILTER, values: parsedValues, operator: FilterOperator.Gte },
-          { key: CUSTOM_FIELD_INT_VALUE_SUBFILTER, values: parsedValues, operator: FilterOperator.Lte },
-        ]
-      : [{ key: CUSTOM_FIELD_INT_VALUE_SUBFILTER, values: parsedValues, operator: op }];
-    return {
-      newFilter: {
-        key: ['custom_field_values'],
-        values: [],
-        nested: [
-          { key: 'field_name', values: [fieldName], operator: FilterOperator.Eq },
-          ...intNestedClauses,
-        ],
-      },
-      newFilterGroup: undefined,
-    };
+  if (flatFilters.length === 0) {
+    throw FunctionalError('customFieldValue filter has no valid encoded values', { filter });
   }
-
-  // --- string ---
-  const stringSubFilter = filter.values.find((v: any) => v.key === CUSTOM_FIELD_STRING_VALUE_SUBFILTER);
-  if (stringSubFilter) {
-    return {
-      newFilter: {
-        key: ['custom_field_values'],
-        values: [],
-        nested: [
-          { key: 'field_name', values: [fieldName], operator: FilterOperator.Eq },
-          { key: CUSTOM_FIELD_STRING_VALUE_SUBFILTER, values: stringSubFilter.values, operator: op },
-        ],
-      },
-      newFilterGroup: undefined,
-    };
+  if (flatFilters.length === 1) {
+    return { newFilter: flatFilters[0] as Filter, newFilterGroup: undefined };
   }
-
-  // --- select ---
-  const selectSubFilter = filter.values.find((v: any) => v.key === CUSTOM_FIELD_SELECT_VALUE_SUBFILTER);
-  if (selectSubFilter) {
-    return {
-      newFilter: {
-        key: ['custom_field_values'],
-        values: [],
-        nested: [
-          { key: 'field_name', values: [fieldName], operator: FilterOperator.Eq },
-          { key: CUSTOM_FIELD_SELECT_VALUE_SUBFILTER, values: selectSubFilter.values, operator: op },
-        ],
-      },
-      newFilterGroup: undefined,
-    };
-  }
-
-  throw FunctionalError('customFieldValue filter requires an int_value, string_value or select_value subfilter', { filter });
+  return {
+    newFilter: undefined,
+    newFilterGroup: {
+      mode: mode ?? FilterMode.Or,
+      filters: flatFilters as Filter[],
+      filterGroups: [],
+    } as FilterGroup,
+  };
 };
 
 const adaptFilterToServiceAccountFilterKey = (filter: Filter) => {

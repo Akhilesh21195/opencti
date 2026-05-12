@@ -454,12 +454,12 @@ export const filterValue = (
     return JSON.stringify(value);
   }
   if (filterKey === 'customFieldValue') {
-    // New encoded format: "x_opencti_gravity|select_value|G1" → "gravity = G1"
+    // Encoded format: "x_opencti_cf_gravity|select_value|G1" → "gravity = G1"
     if (value && typeof value === 'string' && value.includes('|')) {
       const parts = (value as string).split('|');
-      const fieldDisplay = (parts[0] ?? '').replace(/^x_opencti_/, '');
+      const fieldDisplay = (parts[0] ?? '').replace(/^x_opencti_cf_/, '').replace(/^x_opencti_/, '');
       const fieldValue = parts[2] ?? '';
-      return `${fieldDisplay} = ${fieldValue}`;
+      return fieldValue ? `${fieldDisplay} = ${fieldValue}` : fieldDisplay;
     }
     // Legacy object format (backward compat)
     if (value && typeof value === 'object' && 'key' in value && 'values' in value) {

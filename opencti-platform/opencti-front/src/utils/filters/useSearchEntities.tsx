@@ -674,7 +674,28 @@ const useSearchEntities = ({
     ].concat(entityTypesFilters)
       .concat(contextFilters);
     // case 1 : filter keys with specific behavior
-    if (keysWithSpecificSearch.includes(filterKey)) {
+    if (filterKey.startsWith('x_opencti_cf_')) {
+      // Dynamic custom field: fetch definitions to build options
+      const searchText: string = event?.target?.value ?? '';
+      fetchQuery(customFieldDefinitionsSearchQuery, {})
+        .toPromise()
+        .then((data: unknown) => {
+          const edges = (data as any)?.customFieldDefinitions?.edges ?? [];
+          const def = edges.map((e: any) => e?.node).find((d: any) => d && `x_opencti_cf_${d.name}` === filterKey);
+          if (!def) return;
+          const options: EntityValue[] = [];
+          if (def.field_type === 'select' && def.select_options?.length) {
+            def.select_options.forEach((opt: string) => {
+              if (!searchText || opt.toLowerCase().includes(searchText.toLowerCase())) {
+                options.push({ label: opt, value: opt, type: 'CustomFieldValue' });
+              }
+            });
+          } else if (searchText) {
+            options.push({ label: searchText, value: searchText, type: 'CustomFieldValue' });
+          }
+          unionSetEntities(filterKey, options);
+        });
+    } else if (keysWithSpecificSearch.includes(filterKey)) {
       switch (filterKey) {
         case 'objectAssignee':
           if (!cacheEntities[filterKey]) {
@@ -777,8 +798,10 @@ const useSearchEntities = ({
           buildOptionsFromVocabularySearchQuery(filterKey, ['reliability_ov']);
           break;
         case 'customFieldValue': {
-          // Fetch all select-type custom field definitions and expose each option as an encoded string:
-          // "x_opencti_<fieldName>|select_value|<option>" → parsed by backend + filtersUtils.tsx
+          // Fetch all custom field definitions and build options:
+          // - select fields: one option per select_option value
+          // - integer/string fields: one option per field (user types the value in the search box)
+          const searchText: string = event?.target?.value ?? '';
           fetchQuery(customFieldDefinitionsSearchQuery, {})
             .toPromise()
             .then((data: unknown) => {
@@ -786,15 +809,37 @@ const useSearchEntities = ({
               const options: EntityValue[] = [];
               edges.forEach((edge: any) => {
                 const def = edge?.node;
-                if (!def || def.field_type !== 'select' || !def.select_options?.length) return;
+                if (!def) return;
                 const fieldLabel: string = def.label ?? def.name;
-                def.select_options.forEach((opt: string) => {
+                const flatKey = `x_opencti_cf_${def.name}`;
+
+                if (def.field_type === 'select' && def.select_options?.length) {
+                  // Enumerate all select options
+                  def.select_options.forEach((opt: string) => {
+                    if (!searchText || opt.toLowerCase().includes(searchText.toLowerCase()) || fieldLabel.toLowerCase().includes(searchText.toLowerCase())) {
+                      options.push({
+                        label: `${fieldLabel} = ${opt}`,
+                        value: `${flatKey}|select_value|${opt}`,
+                        type: 'CustomFieldValue',
+                      });
+                    }
+                  });
+                } else if ((def.field_type === 'integer' || def.field_type === 'string') && searchText) {
+                  // Dynamic option built from what the user typed
+                  const subKey = def.field_type === 'integer' ? 'int_value' : 'string_value';
                   options.push({
-                    label: `${fieldLabel} = ${opt}`,
-                    value: `x_opencti_${def.name}|select_value|${opt}`,
+                    label: `${fieldLabel} = ${searchText}`,
+                    value: `${flatKey}|${subKey}|${searchText}`,
                     type: 'CustomFieldValue',
                   });
-                });
+                } else if ((def.field_type === 'integer' || def.field_type === 'string') && !searchText) {
+                  // Show a placeholder so the field is visible — user needs to type a value
+                  options.push({
+                    label: `${fieldLabel} (type a value…)`,
+                    value: `${flatKey}|${def.field_type === 'integer' ? 'int_value' : 'string_value'}|`,
+                    type: 'CustomFieldValue',
+                  });
+                }
               });
               unionSetEntities(filterKey, options);
             });

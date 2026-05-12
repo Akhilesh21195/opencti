@@ -7,8 +7,10 @@ import type { AuthContext, AuthUser } from '../../types/user';
 import { createEntity, deleteElementById, updateAttribute } from '../../database/middleware';
 import { notify } from '../../database/redis';
 import { BUS_TOPICS } from '../../config/conf';
-import { ABSTRACT_INTERNAL_OBJECT } from '../../schema/general';
+import { ABSTRACT_INTERNAL_OBJECT, ABSTRACT_STIX_DOMAIN_OBJECT } from '../../schema/general';
 import { publishUserAction } from '../../listener/UserActionListener';
+import { elAddDynamicFieldMapping } from '../../database/engine';
+import { schemaAttributesDefinition } from '../../schema/schema-attributes';
 
 // Local type until GraphQL types are regenerated
 interface CustomFieldDefinitionAddInput {
@@ -47,6 +49,26 @@ export const findCustomFieldDefinitionsForEntityType = (context: AuthContext, us
 
 export const customFieldDefinitionAdd = async (context: AuthContext, user: AuthUser, input: CustomFieldDefinitionAddInput) => {
   const created = await createEntity(context, user, input, ENTITY_TYPE_CUSTOM_FIELD_DEFINITION);
+
+  // Register the flat field in Elasticsearch (putMapping at hot — no restart needed)
+  const fieldMappingName = `x_opencti_cf_${input.name}`;
+  const esType = input.field_type === 'integer' ? 'long' : 'keyword';
+  await elAddDynamicFieldMapping(fieldMappingName, esType);
+
+  // Register the attribute in schema so the platform validator accepts it without restart
+  const schemaAttrType = input.field_type === 'integer' ? 'numeric' : 'string';
+  schemaAttributesDefinition.registerDynamicAttribute(ABSTRACT_STIX_DOMAIN_OBJECT, {
+    name: fieldMappingName,
+    label: input.label,
+    type: schemaAttrType as any,
+    ...(schemaAttrType === 'string' ? { format: 'short' } : { precision: 'integer' }),
+    mandatoryType: 'no',
+    editDefault: false,
+    multiple: false,
+    upsert: true,
+    isFilterable: true,
+  } as any);
+
   await publishUserAction({
     user,
     event_type: 'mutation',

@@ -61,10 +61,13 @@ const caseIncidentMutation = graphql`
   }
 `;
 
+// Flat storage: custom fields are written via the generic fieldPatch with key x_opencti_cf_<name>
 const setCustomFieldValueMutation = graphql`
-  mutation CaseIncidentCreationSetCustomFieldMutation($id: ID!, $fieldId: ID!, $value: String!) {
-    caseIncidentSetCustomFieldValue(id: $id, fieldId: $fieldId, value: $value) {
-      id
+  mutation CaseIncidentCreationSetCustomFieldMutation($id: ID!, $input: [EditInput]!) {
+    stixDomainObjectEdit(id: $id) {
+      fieldPatch(input: $input) {
+        id
+      }
     }
   }
 `;
@@ -274,11 +277,15 @@ export const CaseIncidentCreationForm: FunctionComponent<IncidentFormProps> = ({
       },
       onCompleted: (response) => {
         const createdId = response.caseIncidentAdd?.id;
-        // Set each non-empty custom field value after creation
+        // Set each non-empty custom field value after creation via flat fieldPatch
         const customFieldEntries = Object.entries(values.customFields).filter(([, v]) => v !== '');
+        // Build a map from definition id → name for key construction
+        const defById = Object.fromEntries(customFieldDefs.map((d) => [d.id, d.name]));
         const setAll = customFieldEntries.map(([fieldId, value]) => new Promise<void>((resolve) => {
+          const fieldName = defById[fieldId];
+          if (!fieldName) { resolve(); return; }
           commitSetCustomField({
-            variables: { id: createdId, fieldId, value },
+            variables: { id: createdId, input: [{ key: `x_opencti_cf_${fieldName}`, value: [value] }] },
             onCompleted: () => resolve(),
             onError: () => resolve(), // best-effort for POC
           });

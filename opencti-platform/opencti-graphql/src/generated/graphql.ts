@@ -16989,8 +16989,6 @@ export type Mutation = {
   caseDelete?: Maybe<Scalars['ID']['output']>;
   caseIncidentAdd?: Maybe<CaseIncident>;
   caseIncidentDelete?: Maybe<Scalars['ID']['output']>;
-  caseIncidentRemoveCustomFieldValue?: Maybe<CaseIncident>;
-  caseIncidentSetCustomFieldValue?: Maybe<CaseIncident>;
   caseRfiAdd?: Maybe<CaseRfi>;
   caseRfiApprove?: Maybe<CaseRfi>;
   caseRfiDecline?: Maybe<CaseRfi>;
@@ -17646,19 +17644,6 @@ export type MutationCaseIncidentAddArgs = {
 
 export type MutationCaseIncidentDeleteArgs = {
   id: Scalars['ID']['input'];
-};
-
-
-export type MutationCaseIncidentRemoveCustomFieldValueArgs = {
-  fieldId: Scalars['ID']['input'];
-  id: Scalars['ID']['input'];
-};
-
-
-export type MutationCaseIncidentSetCustomFieldValueArgs = {
-  fieldId: Scalars['ID']['input'];
-  id: Scalars['ID']['input'];
-  value: Scalars['String']['input'];
 };
 
 
@@ -46897,8 +46882,6 @@ export type MutationResolvers<ContextType = any, ParentType extends ResolversPar
   caseDelete?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType, RequireFields<MutationCaseDeleteArgs, 'id'>>;
   caseIncidentAdd?: Resolver<Maybe<ResolversTypes['CaseIncident']>, ParentType, ContextType, RequireFields<MutationCaseIncidentAddArgs, 'input'>>;
   caseIncidentDelete?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType, RequireFields<MutationCaseIncidentDeleteArgs, 'id'>>;
-  caseIncidentRemoveCustomFieldValue?: Resolver<Maybe<ResolversTypes['CaseIncident']>, ParentType, ContextType, RequireFields<MutationCaseIncidentRemoveCustomFieldValueArgs, 'fieldId' | 'id'>>;
-  caseIncidentSetCustomFieldValue?: Resolver<Maybe<ResolversTypes['CaseIncident']>, ParentType, ContextType, RequireFields<MutationCaseIncidentSetCustomFieldValueArgs, 'fieldId' | 'id' | 'value'>>;
   caseRfiAdd?: Resolver<Maybe<ResolversTypes['CaseRfi']>, ParentType, ContextType, RequireFields<MutationCaseRfiAddArgs, 'input'>>;
   caseRfiApprove?: Resolver<Maybe<ResolversTypes['CaseRfi']>, ParentType, ContextType, RequireFields<MutationCaseRfiApproveArgs, 'id'>>;
   caseRfiDecline?: Resolver<Maybe<ResolversTypes['CaseRfi']>, ParentType, ContextType, RequireFields<MutationCaseRfiDeclineArgs, 'id'>>;

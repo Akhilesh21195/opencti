@@ -1444,8 +1444,34 @@ const elCreateIndexTemplate = async (index: string, mappingProperties: Record<st
 };
 const sortMappingsKeys = (o: Record<string, any>): Record<string, any> => (Object(o) !== o || Array.isArray(o) ? o
   : Object.keys(o).sort().reduce((a, k) => ({ ...a, [k]: sortMappingsKeys(o[k]) }), {}));
+/**
+ * Dynamically adds a flat field mapping to all platform indices.
+ * Used when a CustomFieldDefinition is created to allow storing x_opencti_cf_<name> flat in ES
+ * without restarting the platform (ES dynamic: strict would reject unknown fields otherwise).
+ */
+export const elAddDynamicFieldMapping = async (fieldName: string, esType: 'keyword' | 'long' | 'text'): Promise<void> => {
+  const indices = await elPlatformIndices();
+  for (let i = 0; i < indices.length; i += 1) {
+    const { index } = indices[i];
+    const body = { properties: { [fieldName]: { type: esType } } };
+    const args = { index, body };
+    if (engine instanceof ElkClient) {
+      await engine.indices.putMapping(args).catch((e: any) => {
+        if (e?.meta?.body?.error?.type !== 'illegal_argument_exception') {
+          throw DatabaseError('Adding dynamic field mapping fail', { index, fieldName, cause: e });
+        }
+      });
+    } else {
+      await engine.indices.putMapping(args).catch((e: any) => {
+        if (e?.meta?.body?.error?.type !== 'illegal_argument_exception') {
+          throw DatabaseError('Adding dynamic field mapping fail', { index, fieldName, cause: e });
+        }
+      });
+    }
+  }
+};
+
 export const elUpdateIndicesMappings = async (): Promise<void> => {
-  // Update core settings
   await updateCoreSettings();
   // Reset the templates
   const mappingProperties = engineMappingGenerator();
@@ -2329,11 +2355,7 @@ export const buildLocalMustFilter = (validFilter: any) => {
                 },
               });
             } else if (RANGE_OPERATORS.includes(nestedOperator)) {
-              // For custom_field_values nested filters only: use the original value (not the
-              // stringified version) to preserve numeric types. The int_value field is mapped
-              // with { coerce: false } which rejects string range values in ES queries.
-              // All other nested filters pass string values from GraphQL, so rangeValue === nestedSearchValue for them.
-              const rangeValue = parentKey === 'custom_field_values' ? nestedValues[i] : nestedSearchValue;
+              const rangeValue = nestedSearchValue;
               nestedShould.push({
                 range: {
                   [nestedFieldKey]: { [nestedOperator]: rangeValue },

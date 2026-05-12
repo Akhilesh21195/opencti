@@ -1930,6 +1930,10 @@ const checkAttributeConsistency = (entityType: string, key: string) => {
   if (key.startsWith(RULE_PREFIX)) {
     return;
   }
+  // Dynamic custom field attributes bypass schema consistency check
+  if (key.startsWith('x_opencti_cf_')) {
+    return;
+  }
   // Always ok for creator_id, need a stronger schema definition
   // Waiting for merge of https://github.com/OpenCTI-Platform/opencti/issues/1850
   if (key === 'creator_id') {
@@ -1960,7 +1964,7 @@ const prepareAttributesForUpdate = async (
   const platformStatuses = await getEntitiesListFromCache<BasicWorkflowStatus>(context, user, ENTITY_TYPE_STATUS);
   return elements.map((input) => {
     // Dynamic cases, attributes not defined in the schema
-    if (input.key.startsWith(RULE_PREFIX) || input.key.startsWith(REL_INDEX_PREFIX)) {
+    if (input.key.startsWith(RULE_PREFIX) || input.key.startsWith(REL_INDEX_PREFIX) || input.key.startsWith('x_opencti_cf_')) {
       return input;
     }
     // Fixed cases in schema definition
