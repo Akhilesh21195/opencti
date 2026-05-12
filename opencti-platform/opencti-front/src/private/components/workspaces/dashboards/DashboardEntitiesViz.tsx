@@ -44,6 +44,11 @@ const DashboardEntitiesViz = ({
     ? formatDate(dayStartDate(null, false))
     : config.endDate;
 
+  // If no relative date and endDate is in the past, set to null to include new data
+  const adjustedEndDate = (!config.relativeDate && endDate && new Date(endDate) < new Date())
+    ? null
+    : endDate;
+
   let mainEntityTypes = ['Stix-Core-Object'];
   if (widget.perspective === 'relationships') {
     mainEntityTypes = ['stix-core-relationship', 'stix-sighting-relationship'];
@@ -73,7 +78,7 @@ const DashboardEntitiesViz = ({
         <StixCoreObjectsNumber
           variant={undefined}
           height={undefined}
-          endDate={endDate}
+          endDate={adjustedEndDate}
           startDate={startDate}
           dataSelection={dataSelection}
           entityType={undefined} // because calling js component in ts
@@ -85,7 +90,7 @@ const DashboardEntitiesViz = ({
       return (
         <StixCoreObjectsList
           variant={undefined} // because calling js component in ts
-          endDate={endDate}
+          endDate={adjustedEndDate}
           startDate={startDate}
           widgetId={widget.id}
           dataSelection={dataSelection}
@@ -100,7 +105,7 @@ const DashboardEntitiesViz = ({
       return (
         <StixCoreObjectsDistributionList
           variant={undefined} // because calling js component in ts
-          endDate={endDate}
+          endDate={adjustedEndDate}
           startDate={startDate}
           dataSelection={dataSelection}
           parameters={widget.parameters as object} // because calling js component in ts
@@ -112,7 +117,7 @@ const DashboardEntitiesViz = ({
       return (
         <StixCoreObjectsMultiVerticalBars
           variant={undefined} // because calling js component in ts
-          endDate={endDate}
+          endDate={adjustedEndDate}
           startDate={startDate}
           dataSelection={dataSelection}
           parameters={widget.parameters as object} // because calling js component in ts
@@ -124,7 +129,7 @@ const DashboardEntitiesViz = ({
       return (
         <StixCoreObjectsMultiLineChart
           variant={undefined} // because calling js component in ts
-          endDate={endDate}
+          endDate={adjustedEndDate}
           startDate={startDate}
           dataSelection={dataSelection}
           parameters={widget.parameters as object} // because calling js component in ts
@@ -136,7 +141,7 @@ const DashboardEntitiesViz = ({
       return (
         <StixCoreObjectsMultiAreaChart
           variant={undefined} // because calling js component in ts
-          endDate={endDate}
+          endDate={adjustedEndDate}
           startDate={startDate}
           dataSelection={dataSelection}
           parameters={widget.parameters as object} // because calling js component in ts
@@ -148,7 +153,7 @@ const DashboardEntitiesViz = ({
       return (
         <StixCoreObjectsTimeline
           variant={undefined} // because calling js component in ts
-          endDate={endDate}
+          endDate={adjustedEndDate}
           startDate={startDate}
           dataSelection={dataSelection}
           parameters={widget.parameters as object} // because calling js component in ts
@@ -160,7 +165,7 @@ const DashboardEntitiesViz = ({
       return (
         <StixCoreObjectsDonut
           variant={undefined} // because calling js component in ts
-          endDate={endDate}
+          endDate={adjustedEndDate}
           startDate={startDate}
           dataSelection={dataSelection}
           parameters={widget.parameters as object} // because calling js component in ts
@@ -172,7 +177,7 @@ const DashboardEntitiesViz = ({
       return (
         <StixCoreObjectsPolarArea
           variant={undefined} // because calling js component in ts
-          endDate={endDate}
+          endDate={adjustedEndDate}
           startDate={startDate}
           dataSelection={dataSelection}
           parameters={widget.parameters}
@@ -180,14 +185,14 @@ const DashboardEntitiesViz = ({
         />
       );
     case 'horizontal-bar':
-      if (
+       if (
         dataSelection.length > 1
         && dataSelection[0].attribute?.endsWith('_id')
       ) {
         return (
           <StixCoreObjectsMultiHorizontalBars
             variant={undefined} // because calling js component in ts
-            endDate={endDate}
+            endDate={adjustedEndDate}
             startDate={startDate}
             dataSelection={dataSelection}
             parameters={widget.parameters as object} // because calling js component in ts
@@ -199,7 +204,7 @@ const DashboardEntitiesViz = ({
       return (
         <StixCoreObjectsHorizontalBars
           variant={undefined} // because calling js component in ts
-          endDate={endDate}
+          endDate={adjustedEndDate}
           startDate={startDate}
           dataSelection={dataSelection}
           parameters={widget.parameters as object} // because calling js component in ts
@@ -211,7 +216,7 @@ const DashboardEntitiesViz = ({
       return (
         <StixCoreObjectsRadar
           variant={undefined} // because calling js component in ts
-          endDate={endDate}
+          endDate={adjustedEndDate}
           startDate={startDate}
           dataSelection={dataSelection}
           parameters={widget.parameters as object} // because calling js component in ts
@@ -223,7 +228,7 @@ const DashboardEntitiesViz = ({
       return (
         <StixCoreObjectsMultiHeatMap
           variant={undefined} // because calling js component in ts
-          endDate={endDate}
+          endDate={adjustedEndDate}
           startDate={startDate}
           dataSelection={dataSelection}
           parameters={widget.parameters as object} // because calling js component in ts
@@ -235,7 +240,7 @@ const DashboardEntitiesViz = ({
       return (
         <StixCoreObjectsTreeMap
           variant={undefined} // because calling js component in ts
-          endDate={endDate}
+          endDate={adjustedEndDate}
           startDate={startDate}
           dataSelection={dataSelection}
           parameters={widget.parameters as object} // because calling js component in ts
@@ -247,7 +252,7 @@ const DashboardEntitiesViz = ({
       return (
         <StixCoreObjectsWordCloud
           variant={undefined} // because calling js component in ts
-          endDate={endDate}
+          endDate={adjustedEndDate}
           startDate={startDate}
           dataSelection={dataSelection}
           parameters={widget.parameters as object} // because calling js component in ts
