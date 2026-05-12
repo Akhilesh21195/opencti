@@ -516,16 +516,21 @@ const DraftReviewDiffPanelContent: FunctionComponent<DraftReviewDiffPanelContent
   };
 
   const renderColumnsHeader = () => (
-    <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '7px', width: '100%', mb: '8px' }}>
-      <Box sx={{ flex: 1, backgroundColor: 'background.default', borderLeft: '1px solid', borderLeftColor: 'error.main', borderRadius: '4px', py: '6px', display: 'flex', justifyContent: 'center' }}>
-        <Typography sx={{ color: 'error.main', fontSize: 10, fontFamily: 'IBM Plex Sans, sans-serif', letterSpacing: '0.0075em' }}>
-          {t_i18n('Original Value')}
-        </Typography>
-      </Box>
-      <Box sx={{ flex: 1, backgroundColor: 'background.default', borderLeft: '2px solid', borderLeftColor: 'success.main', borderRadius: '4px', py: '6px', display: 'flex', justifyContent: 'center' }}>
-        <Typography sx={{ color: 'success.main', fontSize: 10, fontFamily: 'IBM Plex Sans, sans-serif', letterSpacing: '0.0075em' }}>
-          {t_i18n('New value')}
-        </Typography>
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+      <Typography variant="h3" sx={{ fontWeight: 800 }}>
+        {t_i18n('Attributes')}
+      </Typography>
+      <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '7px', width: '100%', mb: '8px' }}>
+        <Box sx={{ flex: 1, backgroundColor: 'background.default', borderLeft: '1px solid', borderLeftColor: 'error.main', borderRadius: '4px', py: '6px', display: 'flex', justifyContent: 'center' }}>
+          <Typography sx={{ color: 'error.main', fontSize: 10, fontFamily: 'IBM Plex Sans, sans-serif', letterSpacing: '0.0075em' }}>
+            {t_i18n('Original Value')}
+          </Typography>
+        </Box>
+        <Box sx={{ flex: 1, backgroundColor: 'background.default', borderLeft: '2px solid', borderLeftColor: 'success.main', borderRadius: '4px', py: '6px', display: 'flex', justifyContent: 'center' }}>
+          <Typography sx={{ color: 'success.main', fontSize: 10, fontFamily: 'IBM Plex Sans, sans-serif', letterSpacing: '0.0075em' }}>
+            {t_i18n('New value')}
+          </Typography>
+        </Box>
       </Box>
     </Box>
   );
@@ -570,14 +575,14 @@ const DraftReviewDiffPanelContent: FunctionComponent<DraftReviewDiffPanelContent
         </Suspense>
         {isContainer && (
           <Suspense fallback={<Loader />}>
-            <Typography variant="h3" sx={{ mb: 1, fontSize: 12, fontFamily: 'IBM Plex Sans, sans-serif' }}>
+            <Typography variant="h3" sx={{ fontWeight: 800 }}>
               {t_i18n('Data in container')}
             </Typography>
             <ContainerObjectsTab draftId={draftId} containerId={entityId} />
           </Suspense>
         )}
         <Suspense fallback={<Loader />}>
-          <Typography variant="h3" sx={{ mb: 1, fontSize: 12, fontFamily: 'IBM Plex Sans, sans-serif' }}>
+          <Typography variant="h3" sx={{ fontWeight: 800 }}>
             {t_i18n('Relations')}
           </Typography>
           <EntityRelationsTab draftId={draftId} entityId={entityId} />
@@ -610,27 +615,27 @@ const DraftReviewDiffPanelContent: FunctionComponent<DraftReviewDiffPanelContent
   );
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: '24px', maxWidth: 844 }}>
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
       {renderHeader()}
 
       {operation !== 'update_linked' && renderFieldsTab()}
 
       {isContainer && (
         <Suspense fallback={<Loader />}>
-          <Typography variant="h3" sx={{ mb: 1, fontSize: 12, fontFamily: 'IBM Plex Sans, sans-serif' }}>
+          <Typography variant="h3" sx={{ fontWeight: 800 }}>
             {t_i18n('Data in container')}
           </Typography>
           <ContainerObjectsTab draftId={draftId} containerId={entityId} />
         </Suspense>
       )}
       <Suspense fallback={<Loader />}>
-        <Typography variant="h3" sx={{ mb: 1, fontSize: 12, fontFamily: 'IBM Plex Sans, sans-serif' }}>
+        <Typography variant="h3" sx={{ fontWeight: 800 }}>
           {t_i18n('Relations')}
         </Typography>
         <EntityRelationsTab draftId={draftId} entityId={entityId} />
       </Suspense>
       <Suspense fallback={<Loader />}>
-        <Typography variant="h3" sx={{ mb: 1, fontSize: 12, fontFamily: 'IBM Plex Sans, sans-serif' }}>
+        <Typography variant="h3" sx={{ fontWeight: 800 }}>
           {t_i18n('Containers')}
         </Typography>
         <EntityContainerRefsTab draftId={draftId} entityId={entityId} />
