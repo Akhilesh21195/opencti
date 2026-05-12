@@ -10,6 +10,12 @@ const ignoredClasses = [
   'MuiInputBase-root',
 ];
 
+export const EXPORT_KEEP_CLASS = 'export-keep';
+
+const isNodeKeptAtExport = (domNode) => {
+  return domNode.closest?.(`.${EXPORT_KEEP_CLASS}`);
+};
+
 export const exportImage = (
   domElementId,
   currentWidth,
@@ -28,6 +34,7 @@ export const exportImage = (
         backgroundColor,
         style: { margin: '0' },
         filter: (domNode) => {
+          if (isNodeKeptAtExport(domNode)) return true;
           if (domNode.className) {
             for (const ignoredClass of ignoredClasses) {
               if (domNode.className.toString().includes(ignoredClass)) {
@@ -77,6 +84,7 @@ export const exportPdf = (
         style: { margin: '0' },
         imagePlaceholder: '', // ignore image fetch failure, and display empty area
         filter: (domNode) => {
+          if (isNodeKeptAtExport(domNode)) return true;
           if (domNode.className) {
             for (const ignoredClass of ignoredClasses) {
               if (domNode.className.toString().includes(ignoredClass)) {

@@ -70,11 +70,16 @@ class ExportButtons extends Component {
 
     const container = document.getElementById(domElementId);
 
-    const exportButtons = document.getElementById('export-buttons');
-    exportButtons?.setAttribute('style', 'display: none');
-
-    const viewButtons = document.getElementById('container-view-buttons');
-    viewButtons?.setAttribute('style', 'display: none');
+    // Hide buttons: dashboard-buttons wraps everything (including export-buttons) on dashboards
+    const dashboardButtons = document.getElementById('dashboard-buttons');
+    if (dashboardButtons) {
+      dashboardButtons.setAttribute('style', 'display: none');
+    } else {
+      const exportButtons = document.getElementById('export-buttons');
+      exportButtons?.setAttribute('style', 'display: none');
+      const viewButtons = document.getElementById('container-view-buttons');
+      viewButtons?.setAttribute('style', 'display: none');
+    }
 
     const { offsetWidth, offsetHeight } = container;
     if (this.adjust) {
@@ -98,9 +103,14 @@ class ExportButtons extends Component {
     } catch {
       MESSAGING$.notifyError(t('Dashboard cannot be exported to image'));
     } finally {
-      exportButtons?.setAttribute('style', 'display: block');
-      viewButtons?.setAttribute('style', 'display: block, marginLeft: theme.spacing(2)');
-
+      if (dashboardButtons) {
+        dashboardButtons.setAttribute('style', 'display: flex; gap: 8px');
+      } else {
+        const exportButtons = document.getElementById('export-buttons');
+        exportButtons?.setAttribute('style', 'display: flex; gap: 8px');
+        const viewButtons = document.getElementById('container-view-buttons');
+        viewButtons?.setAttribute('style', '');
+      }
       setExportTheme(null);
 
       this.setState({ exporting: false });
@@ -126,8 +136,14 @@ class ExportButtons extends Component {
 
     setExportTheme(themeNode);
 
-    const buttons = document.getElementById('export-buttons');
-    buttons.setAttribute('style', 'display: none');
+    // Hide buttons: dashboard-buttons wraps everything on dashboards
+    const dashboardButtons = document.getElementById('dashboard-buttons');
+    if (dashboardButtons) {
+      dashboardButtons.setAttribute('style', 'display: none');
+    } else {
+      const exportButtons = document.getElementById('export-buttons');
+      exportButtons?.setAttribute('style', 'display: none');
+    }
 
     try {
       // add some delay to permit the ui to re-render with the selected theme
@@ -144,9 +160,13 @@ class ExportButtons extends Component {
       MESSAGING$.notifyError(t('Dashboard cannot be exported to pdf'));
     } finally {
       setExportTheme(null);
-
       this.setState({ exporting: false });
-      buttons.setAttribute('style', 'display: block');
+      if (dashboardButtons) {
+        dashboardButtons.setAttribute('style', 'display: flex; gap: 8px');
+      } else {
+        const exportButtons = document.getElementById('export-buttons');
+        exportButtons?.setAttribute('style', 'display: flex; gap: 8px');
+      }
     }
   }
 
