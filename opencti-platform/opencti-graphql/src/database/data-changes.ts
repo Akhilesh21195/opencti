@@ -300,6 +300,7 @@ export const buildChanges = async (context: AuthContext, user: AuthUser,
     const { key: field, previous: prevValues, value } = input;
     const ref = schemaRelationsRefDefinition.getRelationRef(entityType, field);
     if (ref) return []; // Ref are already available, no need to extra resolved them.
+    if (field.startsWith('x_opencti_cf_')) return []; // Dynamic custom fields — skip change tracking
     const attr = schemaAttributesDefinition.getAttribute(entityType, field);
     if (!attr) throw UnsupportedError('Cant resolve attribute', { entityType, field });
     const prev = Array.isArray(prevValues) ? prevValues : [prevValues];
@@ -321,6 +322,7 @@ export const buildChanges = async (context: AuthContext, user: AuthUser,
     const relationsRefDefinition = schemaRelationsRefDefinition.getRelationRef(entityType, field);
     const attribute = attributeDefinition || relationsRefDefinition;
     if (!attribute) {
+      if (field.startsWith('x_opencti_cf_')) continue; // Dynamic custom fields — skip change tracking
       throw UnsupportedError('Cant resolve attribute', { entityType, field });
     }
     const isMultiple = attribute.multiple;
