@@ -203,7 +203,13 @@ const DraftReviewEntityList: FunctionComponent<DraftReviewEntityListProps> = ({
       label: 'Representation',
       percentWidth: 37,
       isSortable: false,
-      render: (node: DraftReviewEntityList_node$data) => node.representative?.main ?? node.id,
+      render: (node: DraftReviewEntityList_node$data) => (
+        <Tooltip title={node.representative?.main ?? node.id}>
+          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'block' }}>
+            {node.representative?.main ?? node.id}
+          </span>
+        </Tooltip>
+      ),
     },
     draft_is_read: {
       id: 'draft_is_read',

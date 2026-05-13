@@ -143,10 +143,14 @@ const buildFieldLabelMap = (
   );
 };
 
-const formatFieldKey = (field: string | undefined, labelMap: Record<string, string>): string => {
+const formatFieldKey = (field: string | undefined, labelMap: Record<string, string>, t_i18n?: (key: string) => string): string => {
   if (!field) return '';
+  if (t_i18n) {
+    const translated = t_i18n(field);
+    if (translated !== field) return translated;
+  }
   if (labelMap[field]) return labelMap[field];
-  const formatted = field.replace(/_/g, ' ');
+  const formatted = field.replace(/x_opencti_/g, '').replace(/_/g, ' ');
   return formatted.charAt(0).toUpperCase() + formatted.slice(1);
 };
 
@@ -184,7 +188,7 @@ const ContainerObjectsTab: FunctionComponent<ContainerObjectsTabProps> = ({ draf
         <Typography sx={{ flex: 1, fontSize: 12, fontWeight: 600, color: 'text.secondary', fontFamily: 'IBM Plex Sans, sans-serif' }}>
           {t_i18n('Type')}
         </Typography>
-        <Typography sx={{ flex: 2, fontSize: 12, fontWeight: 600, color: 'text.secondary', fontFamily: 'IBM Plex Sans, sans-serif' }}>
+        <Typography sx={{ flex: 3, fontSize: 12, fontWeight: 600, color: 'text.secondary', fontFamily: 'IBM Plex Sans, sans-serif' }}>
           {t_i18n('Representation')}
         </Typography>
       </Box>
@@ -210,8 +214,8 @@ const ContainerObjectsTab: FunctionComponent<ContainerObjectsTabProps> = ({ draf
                   {t_i18n(`entity_${obj.entity_type}`)}
                 </Typography>
               </Box>
-              <Box sx={{ flex: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <Typography sx={{ fontSize: 14, fontFamily: 'IBM Plex Sans, sans-serif', color: 'text.primary', wordBreak: 'break-word' }}>
+              <Box sx={{ flex: 3, display: 'flex', alignItems: 'center', justifyContent: 'space-between', minWidth: 0 }}>
+                <Typography sx={{ fontSize: 14, fontFamily: 'IBM Plex Sans, sans-serif', color: 'text.primary', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', mr: 1 }}>
                   {obj.representative_main ?? obj.entity_id}
                 </Typography>
                 {objectLink && (
@@ -361,7 +365,7 @@ const EntityContainerRefsTab: FunctionComponent<EntityContainerRefsTabProps> = (
         <Typography sx={{ flex: 1, fontSize: 12, fontWeight: 600, color: 'text.secondary', fontFamily: 'IBM Plex Sans, sans-serif' }}>
           {t_i18n('Type')}
         </Typography>
-        <Typography sx={{ flex: 2, fontSize: 12, fontWeight: 600, color: 'text.secondary', fontFamily: 'IBM Plex Sans, sans-serif' }}>
+        <Typography sx={{ flex: 3, fontSize: 12, fontWeight: 600, color: 'text.secondary', fontFamily: 'IBM Plex Sans, sans-serif' }}>
           {t_i18n('Container')}
         </Typography>
       </Box>
@@ -388,7 +392,7 @@ const EntityContainerRefsTab: FunctionComponent<EntityContainerRefsTabProps> = (
                   {t_i18n(`entity_${ref.container_type}`)}
                 </Typography>
               </Box>
-              <Box sx={{ flex: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ flex: 3, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Typography sx={{ fontSize: 14, fontFamily: 'IBM Plex Sans, sans-serif', color: 'text.primary', wordBreak: 'break-word' }}>
                   {ref.container_name || ref.container_id}
                 </Typography>
@@ -431,6 +435,7 @@ const DraftReviewResolvedChanges: FunctionComponent<DraftReviewResolvedChangesPr
   labelMap,
   renderChangeValues,
 }) => {
+  const { t_i18n } = useFormatter();
   const stixIds = useMemo(() => {
     return Array.from(new Set(
       changes.flatMap((c) => [...(c.added ?? []), ...(c.removed ?? [])]).filter(isResolvableId),
@@ -456,7 +461,7 @@ const DraftReviewResolvedChanges: FunctionComponent<DraftReviewResolvedChangesPr
       {changes.map((row) => (
         <Box key={row.field} sx={{ backgroundColor: 'background.paper', borderRadius: '4px', p: '8px 16px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
           <Typography sx={{ color: 'text.secondary', fontWeight: 500, fontSize: 12, fontFamily: 'IBM Plex Sans, sans-serif', letterSpacing: '0.0075em' }}>
-            {formatFieldKey(row.field, labelMap)}
+            {formatFieldKey(row.field, labelMap, t_i18n)}
           </Typography>
           <Box sx={{ display: 'flex', flexDirection: 'row', gap: '16px' }}>
             <Box sx={{ flex: 1, fontSize: 14, fontFamily: 'IBM Plex Sans, sans-serif', letterSpacing: '0.0075em' }}>
