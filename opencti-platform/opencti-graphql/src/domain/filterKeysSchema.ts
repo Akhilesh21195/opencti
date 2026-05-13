@@ -340,12 +340,14 @@ const completeFilterDefinitionMapWithSpecialKeys = (
       subEntityTypes,
       elementsForFilterValuesSearch: [],
     });
-    // custom field values filter (flat storage: x_opencti_cf_<name>)
+    // custom field values filter — type 'id' restricts operators to eq/not_eq/nil/not_nil
+    // Text operators (starts_with, contains…) are not supported because values must be
+    // encoded strings in the format "x_opencti_cf_<name>|subKey|value"
     filterDefinitionsMap.set(CUSTOM_FIELD_VALUE_FILTER, {
       filterKey: CUSTOM_FIELD_VALUE_FILTER,
-      type: 'string',
+      type: 'id',
       label: 'Custom field value',
-      multiple: false,
+      multiple: true,
       subEntityTypes,
       elementsForFilterValuesSearch: [],
     });

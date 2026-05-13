@@ -847,6 +847,9 @@ export const useAvailableFilterKeysForEntityTypes = (
 };
 
 const isFilterKeyAvailable = (key: string, availableFilterKeys: string[]) => {
+  // Dynamic custom field keys are always valid — they are registered at runtime
+  // and may not be present in the filterKeysSchema cached at login time
+  if (key.startsWith('x_opencti_cf_')) return true;
   const completedAvailableFilterKeys = availableFilterKeys.concat(NOT_CLEANABLE_FILTER_KEYS);
   return completedAvailableFilterKeys.includes(key);
 };

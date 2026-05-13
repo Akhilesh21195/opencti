@@ -2281,6 +2281,8 @@ export const elGenerateFieldTextSearchShould = (
   return shouldSearch;
 };
 const buildFieldForQuery = (field: string) => {
+  // Dynamic custom field attributes are mapped as plain `keyword` or `long` — no .keyword sub-field
+  if (field.startsWith('x_opencti_cf_')) return field;
   return isDateNumericOrBooleanAttribute(field) || field === '_id' || isObjectFlatAttribute(field)
     ? field
     : `${field}.keyword`;
@@ -2558,12 +2560,18 @@ export const buildLocalMustFilter = (validFilter: any) => {
             }
           } else if (operator === 'eq' || operator === 'not_eq') {
             const targets = operator === 'eq' ? valuesFiltering : noValuesFiltering;
-            targets.push({
-              multi_match: {
-                fields: arrayKeys.map((k) => buildFieldForQuery(k)),
-                query: values[i].toString(),
-              },
-            });
+            const fieldKeys = arrayKeys.map((k) => buildFieldForQuery(k));
+            // Dynamic custom fields are plain keyword/long fields — use term query for exact match
+            if (fieldKeys.length === 1 && fieldKeys[0].startsWith('x_opencti_cf_')) {
+              targets.push({ term: { [fieldKeys[0]]: values[i].toString() } });
+            } else {
+              targets.push({
+                multi_match: {
+                  fields: fieldKeys,
+                  query: values[i].toString(),
+                },
+              });
+            }
           } else if (operator === 'only_eq_to' || operator === 'not_only_eq_to') {
             const targets = operator === 'only_eq_to' ? valuesFiltering : noValuesFiltering;
             targets.push({
