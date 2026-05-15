@@ -52,7 +52,6 @@
     "@rjsf/core": "6.5.2",
     "@rjsf/mui": "6.5.2",
     "@rjsf/utils": "6.5.2",
-    "@rjsf/validator-ajv8": "6.5.2",
     "@tiptap/core": "3.22.5",
     "@tiptap/extension-color": "3.22.5",
     "@tiptap/extension-highlight": "3.22.5",

@@ -4273,20 +4273,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@rjsf/validator-ajv8@npm:6.5.2":
-  version: 6.5.2
-  resolution: "@rjsf/validator-ajv8@npm:6.5.2"
-  dependencies:
-    ajv: "npm:^8.18.0"
-    ajv-formats: "npm:^2.1.1"
-    lodash: "npm:^4.18.1"
-    lodash-es: "npm:^4.18.1"
-  peerDependencies:
-    "@rjsf/utils": ^6.5.x
-  checksum: 10c0/3bcaffd9462fa2631e03f2561c8da8d510fff3abb9e057d553f663abe1d7447ac257991c1a6007846971897692a7170498e6aebcfa958d073e1b3b98a6368781
-  languageName: node
-  linkType: hard
-
 "@rolldown/binding-android-arm64@npm:1.0.0-rc.18":
   version: 1.0.0-rc.18
   resolution: "@rolldown/binding-android-arm64@npm:1.0.0-rc.18"
@@ -6524,18 +6510,6 @@ __metadata:
     json-schema-traverse: "npm:^1.0.0"
     require-from-string: "npm:^2.0.2"
   checksum: 10c0/e7517c426173513a07391be951879932bdf3348feaebd2199f5b901c20f99d60db8cd1591502d4d551dc82f594e82a05c4fe1c70139b15b8937f7afeaed9532f
-  languageName: node
-  linkType: hard
-
-"ajv@npm:^8.18.0":
-  version: 8.20.0
-  resolution: "ajv@npm:8.20.0"
-  dependencies:
-    fast-deep-equal: "npm:^3.1.3"
-    fast-uri: "npm:^3.0.1"
-    json-schema-traverse: "npm:^1.0.0"
-    require-from-string: "npm:^2.0.2"
-  checksum: 10c0/5df9a1c8f83863cde1bd3a9ddb426f599718f88e3dc9153616c79fb28e0be455335830d7f21d745576519f057b371352daa31047b6a33d7036fe08777d60cf2a
   languageName: node
   linkType: hard
 
@@ -13207,7 +13181,6 @@ __metadata:
     "@rjsf/core": "npm:6.5.2"
     "@rjsf/mui": "npm:6.5.2"
     "@rjsf/utils": "npm:6.5.2"
-    "@rjsf/validator-ajv8": "npm:6.5.2"
     "@stylistic/eslint-plugin": "npm:5.10.0"
     "@testing-library/dom": "npm:10.4.1"
     "@testing-library/jest-dom": "npm:6.9.1"

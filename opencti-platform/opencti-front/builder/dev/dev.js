@@ -54,6 +54,7 @@ const middleware = (target, ws = false) => createProxyMiddleware({
       keepNames: true,
       sourcemap: true,
       outdir: "builder/dev/build",
+      external: ['@rjsf/validator-ajv8'],
     })
   await builder.rebuild();
 
